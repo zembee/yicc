@@ -39,7 +39,7 @@ async function createRichMenuFromBody(body: Record<string, unknown>): Promise<st
   return data.richMenuId;
 }
 
-/** Create the Rich Menu for logged-in members (4-area layout) */
+/** Create the Rich Menu for logged-in members (4-area 2-column layout) */
 export async function createLoggedInRichMenu(): Promise<string> {
   const liffBase = getLiffBaseUrl();
   return createRichMenuFromBody({
@@ -49,23 +49,23 @@ export async function createLoggedInRichMenu(): Promise<string> {
     chatBarText: 'เมนูสมาชิก',
     areas: [
       {
-        // Top Banner: Young FTI ELITE 11 -> เข้าสู่หน้าหลัก (Home)
-        bounds: { x: 0, y: 0, width: 2500, height: 840 },
+        // Left Column: HOME / Young FTI ELITE 11 -> เข้าสู่หน้าหลัก (Home)
+        bounds: { x: 0, y: 0, width: 1250, height: 1686 },
         action: { type: 'uri', uri: liffBase },
       },
       {
-        // Bottom Left Card: Points (คะแนนสะสม / สิทธิพิเศษ)
-        bounds: { x: 0, y: 840, width: 833, height: 846 },
-        action: { type: 'uri', uri: `${liffBase}/privileges` },
-      },
-      {
-        // Bottom Middle Card: Activity & Course (กิจกรรมและหลักสูตร)
-        bounds: { x: 833, y: 840, width: 834, height: 846 },
+        // Right Top: Activity & Course (คอร์สเรียนและกิจกรรม)
+        bounds: { x: 1250, y: 0, width: 1250, height: 843 },
         action: { type: 'uri', uri: `${liffBase}/events` },
       },
       {
-        // Bottom Right Card: Profile (โปรไฟล์ของฉัน)
-        bounds: { x: 1667, y: 840, width: 833, height: 846 },
+        // Right Bottom-Left: Points (คะแนนสะสม)
+        bounds: { x: 1250, y: 843, width: 625, height: 843 },
+        action: { type: 'uri', uri: `${liffBase}/privileges` },
+      },
+      {
+        // Right Bottom-Right: Profile (โปรไฟล์ของฉัน)
+        bounds: { x: 1875, y: 843, width: 625, height: 843 },
         action: { type: 'uri', uri: `${liffBase}/profile` },
       },
     ],

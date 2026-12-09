@@ -164,8 +164,6 @@ function EventsContent() {
   const [missionRecords, setMissionRecords] = useState<Record<string, MissionSubmissionRecord>>({});
 
   const [showAllEnrolled, setShowAllEnrolled] = useState(false);
-  const [showAllOpenCourses, setShowAllOpenCourses] = useState(false);
-  const [showAllActivities, setShowAllActivities] = useState(false);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
 
   const myEventsScrollRef = useRef<HTMLDivElement | null>(null);
@@ -336,7 +334,7 @@ function EventsContent() {
   };
 
   const visibleEnrolled = showAllEnrolled ? enrolledCourses : enrolledCourses.slice(0, 2);
-  const visibleActivities = showAllActivities ? featuredActivities : featuredActivities.slice(0, 3);
+  const visibleActivities = featuredActivities.slice(0, 3);
 
   const hasAnyResults =
     enrolledCourses.length > 0 || openCourses.length > 0 || featuredActivities.length > 0;
@@ -573,22 +571,15 @@ function EventsContent() {
               <h2 className="text-base sm:text-lg font-extrabold text-[#161C2C]">
                 คอร์สเรียนเปิดใหม่
               </h2>
-              <button
-                type="button"
-                onClick={() => setShowAllOpenCourses((prev) => !prev)}
+              <Link
+                href="/events/courses"
                 className="text-xs font-bold text-[#9A742B] hover:text-[#161C2C] transition"
               >
-                {showAllOpenCourses ? 'แบบสไลด์' : 'แสดงทั้งหมด'}
-              </button>
+                ดูทั้งหมด
+              </Link>
             </div>
 
-            <div
-              className={
-                showAllOpenCourses
-                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
-                  : 'flex gap-3.5 overflow-x-auto pb-2 snap-x no-scrollbar -mr-4 pr-4 sm:mr-0 sm:pr-0'
-              }
-            >
+            <div className="flex gap-3.5 overflow-x-auto pb-2 snap-x no-scrollbar -mr-4 pr-4 sm:mr-0 sm:pr-0">
               {openCourses.map((course) => {
                 const cleanTitle = course.title.replace(/^คอร์สเรียน:\s*/i, '');
                 const totalSessions = course.sessions?.length || 1;
@@ -599,9 +590,7 @@ function EventsContent() {
                 return (
                   <div
                     key={course.id}
-                    className={`${
-                      showAllOpenCourses ? 'w-full' : 'w-[262px] sm:w-[290px] shrink-0 snap-start'
-                    } bg-white rounded-[22px] overflow-hidden shadow-[0_8px_24px_rgba(13,19,33,0.06)] flex flex-col justify-between group`}
+                    className="w-[262px] sm:w-[290px] shrink-0 snap-start bg-white rounded-[22px] overflow-hidden shadow-[0_8px_24px_rgba(13,19,33,0.06)] flex flex-col justify-between group"
                   >
                     <Link
                       href={`/events/${course.id}`}
@@ -774,15 +763,12 @@ function EventsContent() {
               <h2 className="text-base sm:text-lg font-extrabold text-[#161C2C]">
                 กิจกรรมอื่นๆ ที่น่าสนใจ
               </h2>
-              {featuredActivities.length > 3 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllActivities((prev) => !prev)}
-                  className="text-xs font-bold text-[#9A742B] hover:text-[#161C2C] transition"
-                >
-                  {showAllActivities ? 'ย่อรายการ' : 'แสดงทั้งหมด'}
-                </button>
-              )}
+              <Link
+                href="/events/activities"
+                className="text-xs font-bold text-[#9A742B] hover:text-[#161C2C] transition"
+              >
+                ดูทั้งหมด
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">

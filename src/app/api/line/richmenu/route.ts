@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     if (action === 'link') {
       const loggedInRichMenuId =
-        process.env.LINE_RICH_MENU_LOGGED_IN_ID || 'richmenu-4677488aeef077f1b275f3fc7694f69b';
+        process.env.LINE_RICH_MENU_LOGGED_IN_ID || 'richmenu-aa6c097ec2ae2f41d3e7601ca8b1816c';
       await linkRichMenuToUser(lineUserId, loggedInRichMenuId);
     } else {
       await unlinkRichMenuFromUser(lineUserId);

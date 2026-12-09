@@ -112,26 +112,48 @@ export const CourseSalesView: React.FC<CourseSalesViewProps> = ({
     : course.location_name;
   const ctaText = isCourse ? 'สมัครเรียน' : 'ลงทะเบียนเข้าร่วม';
 
+  const fallbackCovers = [
+    '/images/events/25680523-Y11-YoungFTI_1683-scaled.webp',
+    '/images/events/KIM05966-1-scaled.webp',
+    '/images/events/Y11_04042025_366-scaled.webp',
+    '/images/events/Y11-YoungFTI-Earth_225-scaled.webp',
+    '/images/events/YFTI-Pattaya-24-Jan-25-557-scaled.webp',
+    '/images/events/Young-FTI-11-995-scaled.webp',
+  ];
+  const coverImage =
+    course.image_url ||
+    fallbackCovers[
+      Math.abs(
+        String(course.id)
+          .split('')
+          .reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+      ) % fallbackCovers.length
+    ];
+
   return (
     <div className="w-full bg-[#F6F4EF] text-[#161C2C] pb-24">
-      {/* ================= 1. OBSIDIAN ACADEMY HERO STAGE ================= */}
+      {/* ================= 1. PHOTO COVER HERO STAGE ================= */}
       <section className="relative overflow-hidden luxury-stage text-white pt-4 pb-6 px-4 sm:px-6 rounded-b-[28px] shadow-[0_14px_34px_rgba(9,13,24,0.28)]">
-        {/* Subtle Celestial Orbit Lines & Skyline Silhouette */}
-        <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] rounded-full border border-[#C5A059]/12" />
-          <div className="absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2 w-[220px] h-[220px] rounded-full border border-[#C5A059]/16" />
-          <div
-            className="absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2 w-[380px] h-[140px] rounded-full border border-[#C5A059]/15"
-            style={{ transform: 'translate(-50%, -50%) rotate(-14deg)' }}
-          />
-        </div>
+        <img
+          src={coverImage}
+          alt={cleanDisplayTitle}
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(9,13,24,0.48) 0%, rgba(9,13,24,0.25) 36%, rgba(9,13,24,0.88) 76%, rgba(9,13,24,0.97) 100%)',
+          }}
+        />
 
         <div className="relative z-10 max-w-3xl mx-auto space-y-5">
           {/* Top Navigation Bar */}
           <div className="flex items-center justify-between gap-2">
             <Link
               href={isCourse ? '/events?category=course' : '/events'}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/12 text-xs font-bold text-white backdrop-blur-sm transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#090D18]/60 hover:bg-[#090D18]/80 border border-white/15 text-xs font-bold text-white backdrop-blur-md transition"
             >
               <ChevronLeft className="w-4 h-4 text-[#ECD28E]" />
               <span>{isCourse ? 'คอร์สเรียน' : 'กิจกรรม'}</span>
@@ -141,30 +163,14 @@ export const CourseSalesView: React.FC<CourseSalesViewProps> = ({
               type="button"
               onClick={onShare}
               aria-label="แชร์"
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 border border-white/12 flex items-center justify-center text-white backdrop-blur-sm transition"
+              className="w-9 h-9 rounded-full bg-[#090D18]/60 hover:bg-[#090D18]/80 border border-white/15 flex items-center justify-center text-white backdrop-blur-md transition"
             >
               <Share2 className="w-4 h-4 text-[#ECD28E]" />
             </button>
           </div>
 
-          {/* Center Emblem Poster Lockup */}
-          <div className="py-4 sm:py-6 flex flex-col items-center text-center space-y-3 relative">
-            <div className="w-16 h-16 rounded-[18px] luxury-gold-btn flex items-center justify-center shadow-[0_10px_28px_rgba(197,160,89,0.35)]">
-              {isEsgTheme ? (
-                <Leaf className="w-8 h-8 text-[#12192B] stroke-[2.2]" />
-              ) : (
-                <BookOpen className="w-8 h-8 text-[#12192B] stroke-[2.2]" />
-              )}
-            </div>
-
-            <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-slate-300/90 pt-1">
-              {isCourse ? `YFTI ACADEMY · ${startYear}` : `YFTI ELITE 11 · ${startYear}`}
-            </p>
-
-            <p className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight max-w-sm bg-gradient-to-b from-[#F5E6BE] via-[#DFC27D] to-[#B89040] bg-clip-text text-transparent">
-              {isEsgTheme ? 'ESG &\nSustainability' : cleanDisplayTitle}
-            </p>
-          </div>
+          {/* Photo Showcase Spacer */}
+          <div className="h-28 sm:h-40" aria-hidden="true" />
 
           {/* Divider Skyline Accent */}
           <div className="border-t border-[#C5A059]/20 pt-4 space-y-2.5">
@@ -545,7 +551,7 @@ export const CourseSalesView: React.FC<CourseSalesViewProps> = ({
       </div>
 
       {/* ================= 3. STICKY BOTTOM ENROLLMENT BAR ================= */}
-      <div className="fixed inset-x-0 bottom-[60px] md:bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E6E0D4] px-4 py-2.5 shadow-[0_-8px_24px_rgba(11,16,29,0.08)]">
+      <div className="fixed inset-x-0 bottom-[calc(54px+env(safe-area-inset-bottom,0px))] md:bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E6E0D4] px-4 py-2.5 shadow-[0_-8px_24px_rgba(11,16,29,0.08)]">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-medium text-slate-500">

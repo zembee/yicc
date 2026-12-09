@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { EventItem, EventRegistrationFieldConfig, UserProfile } from '@/types';
 import { mockHouses, yftiParticipants } from '@/lib/mockData';
-import { QRCodeSVG } from 'qrcode.react';
+import BankTransferPaymentBox from './BankTransferPaymentBox';
 import {
   ChevronLeft,
   Info,
@@ -11,8 +11,6 @@ import {
   ArrowRight,
   Check,
   AlertCircle,
-  Copy,
-  Download,
   Minus,
   Plus,
 } from 'lucide-react';
@@ -116,7 +114,6 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
   const [slipDataUrl, setSlipDataUrl] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
-  const [copiedAccount, setCopiedAccount] = useState(false);
 
   useEffect(() => {
     const cleanName = (profile?.display_name || matchedParticipant?.name_thai || '')
@@ -157,27 +154,6 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
       while (next.length < clamped) next.push('');
       return next.slice(0, clamped);
     });
-  };
-
-  const handleCopyAccount = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText('055-8-96255-9');
-      setCopiedAccount(true);
-      window.setTimeout(() => setCopiedAccount(false), 2000);
-    }
-  };
-
-  const handleSavePromptPayQr = () => {
-    const svgEl = document.getElementById('event-promptpay-qr');
-    if (!svgEl) return;
-    const xml = new XMLSerializer().serializeToString(svgEl);
-    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `promptpay-${event.id}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -628,45 +604,13 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
             </div>
           </div>
 
-          {/* PromptPay QR Payment Box */}
+          {/* Bank Transfer & PromptPay QR Box */}
           {totalAmount > 0 && (
-            <div className="rounded-2xl border border-[#EFE7D6] bg-white p-3.5 flex items-center gap-3.5">
-              <div className="p-2 rounded-xl border border-[#E6E0D4] bg-white shrink-0">
-                <QRCodeSVG
-                  id="event-promptpay-qr"
-                  value={`PROMPTPAY|YFTI11|${event.id}|${totalAmount}`}
-                  size={64}
-                  level="M"
-                  fgColor="#12192B"
-                />
-              </div>
-              <div className="min-w-0 flex-1 space-y-2">
-                <div>
-                  <p className="text-xs font-extrabold text-[#161C2C]">สแกนจ่ายผ่าน PromptPay</p>
-                  <p className="text-[11px] text-slate-500 leading-snug">
-                    ชื่อบัญชี: โครงการ Young FTI ELITE 11
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSavePromptPayQr}
-                    className="py-1.5 px-2.5 rounded-xl bg-[#F6F4EF] hover:bg-[#EFECE4] text-[11px] font-bold text-[#161C2C] inline-flex items-center justify-center gap-1.5 transition"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#9A742B]" />
-                    <span>บันทึก QR</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyAccount}
-                    className="py-1.5 px-2.5 rounded-xl bg-[#F6F4EF] hover:bg-[#EFECE4] text-[11px] font-bold text-[#161C2C] inline-flex items-center justify-center gap-1.5 transition"
-                  >
-                    <Copy className="w-3.5 h-3.5 text-[#9A742B]" />
-                    <span>{copiedAccount ? 'คัดลอกแล้ว' : 'คัดลอกเลขบัญชี'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            <BankTransferPaymentBox
+              eventId={event.id}
+              amount={totalAmount}
+              qrElementId="event-promptpay-qr"
+            />
           )}
 
           {/* Slip Upload Dropzone */}

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { EventItem, UserProfile } from '@/types';
 import { mockHouses, yftiParticipants } from '@/lib/mockData';
+import BankTransferPaymentBox from './BankTransferPaymentBox';
 import {
   ChevronLeft,
   Info,
@@ -74,7 +75,6 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
   const [taxBranch, setTaxBranch] = useState('สำนักงานใหญ่');
   const [taxAddress, setTaxAddress] = useState('');
 
-  const [paymentMethod, setPaymentMethod] = useState<'promptpay' | 'card'>('promptpay');
   const [slipFileName, setSlipFileName] = useState('');
   const [slipDataUrl, setSlipDataUrl] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
@@ -133,7 +133,7 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
       setFormError('กรุณากรอกข้อมูลออกใบเสร็จ / ใบกำกับภาษีให้ครบถ้วน');
       return;
     }
-    if (memberFee > 0 && paymentMethod === 'promptpay' && !slipDataUrl && !slipFileName) {
+    if (memberFee > 0 && !slipDataUrl && !slipFileName) {
       setFormError('กรุณาอัปโหลดสลิปการโอนเงินเพื่อยืนยันการสมัครเรียน');
       return;
     }
@@ -142,8 +142,7 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
       return;
     }
 
-    const finalStatus: 'PENDING' | 'APPROVED' =
-      memberFee === 0 || paymentMethod === 'card' ? 'APPROVED' : 'PENDING';
+    const finalStatus: 'PENDING' | 'APPROVED' = memberFee === 0 ? 'APPROVED' : 'PENDING';
 
     const newReg = {
       id: `reg-${Date.now()}`,
@@ -163,13 +162,10 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
       taxId: taxId.trim(),
       taxBranch: taxEntityType === 'juristic' ? taxBranch.trim() : undefined,
       taxAddress: taxAddress.trim(),
-      paymentMethod,
+      paymentMethod: 'promptpay' as const,
       ticketType: 'สมาชิก YFTI',
       amount: memberFee,
-      slipName:
-        paymentMethod === 'card'
-          ? 'credit-card-verified'
-          : slipFileName || 'transfer-slip.jpg',
+      slipName: slipFileName || 'transfer-slip.jpg',
       slipDataUrl: slipDataUrl || undefined,
       status: finalStatus,
       createdAt: new Date().toLocaleString('th-TH'),
@@ -543,73 +539,17 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
             </div>
           </div>
 
-          {/* Payment Method Radio Cards */}
+          {/* Bank Transfer & PromptPay QR Box */}
           {memberFee > 0 && (
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#161C2C]">ช่องทางชำระเงิน</label>
-
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('promptpay')}
-                className={`w-full p-3.5 rounded-2xl border text-left flex items-center gap-3 transition ${
-                  paymentMethod === 'promptpay'
-                    ? 'bg-[#FBF7EE] border-[#C5A059]'
-                    : 'bg-white border-[#E6E0D4] hover:border-[#C5A059]/60'
-                }`}
-              >
-                <span
-                  className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
-                    paymentMethod === 'promptpay'
-                      ? 'border-[#9A742B] bg-[#9A742B]'
-                      : 'border-slate-300 bg-white'
-                  }`}
-                >
-                  {paymentMethod === 'promptpay' && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                  )}
-                </span>
-                <div>
-                  <p className="text-xs sm:text-sm font-extrabold text-[#161C2C]">
-                    QR PromptPay / โอนเงิน
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    แนบสลิปเพื่อยืนยัน · ตรวจสอบภายใน 1–2 วันทำการ
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('card')}
-                className={`w-full p-3.5 rounded-2xl border text-left flex items-center gap-3 transition ${
-                  paymentMethod === 'card'
-                    ? 'bg-[#FBF7EE] border-[#C5A059]'
-                    : 'bg-white border-[#E6E0D4] hover:border-[#C5A059]/60'
-                }`}
-              >
-                <span
-                  className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
-                    paymentMethod === 'card'
-                      ? 'border-[#9A742B] bg-[#9A742B]'
-                      : 'border-slate-300 bg-white'
-                  }`}
-                >
-                  {paymentMethod === 'card' && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                  )}
-                </span>
-                <div>
-                  <p className="text-xs sm:text-sm font-extrabold text-[#161C2C]">
-                    บัตรเครดิต / เดบิต
-                  </p>
-                  <p className="text-[11px] text-slate-500">ยืนยันที่นั่งทันทีหลังชำระ</p>
-                </div>
-              </button>
-            </div>
+            <BankTransferPaymentBox
+              eventId={course.id}
+              amount={memberFee}
+              qrElementId="course-promptpay-qr"
+            />
           )}
 
           {/* Slip Upload Dropzone */}
-          {memberFee > 0 && paymentMethod === 'promptpay' && (
+          {memberFee > 0 && (
             <label className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border border-dashed border-[#D5C39B] bg-[#FDFAF3] hover:bg-[#FBF6EC] cursor-pointer transition text-center">
               {slipDataUrl ? (
                 <div className="space-y-2 flex flex-col items-center">
@@ -632,7 +572,7 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
                       อัปโหลดสลิปการโอน <span className="text-rose-500">*</span>
                     </p>
                     <p className="text-[10px] text-slate-500 leading-relaxed max-w-xs">
-                      บัญชี ธ.กสิกรไทย 055-8-96255-9 (สภาอุตสาหกรรมฯ) · JPG, PNG, PDF ไม่เกิน 5 MB
+                      JPG, PNG หรือ PDF ไม่เกิน 5 MB
                     </p>
                   </div>
                 </>
