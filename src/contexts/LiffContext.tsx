@@ -201,10 +201,18 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
           try {
             const parsed = JSON.parse(saved) as UserProfile;
             if (parsed && parsed.display_name) {
+              const rawPic = parsed.picture_url || '';
+              const fixedPic = rawPic.includes('eb68cee2-8cd8-4987-8535-aa06bfea1e17-1796273210269.jpg')
+                ? 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp'
+                : rawPic.includes('ygtiouphuajowaistiru.supabase.co')
+                  ? rawPic.replaceAll('ygtiouphuajowaistiru.supabase.co', 'xhiwjcofjxuaepvavwag.supabase.co')
+                  : rawPic;
+              const withFixedPic: UserProfile =
+                fixedPic !== rawPic ? { ...parsed, picture_url: fixedPic } : parsed;
               const normalizedParsed: UserProfile =
-                String(parsed.id) === '3296' && parsed.role !== 'SUPER_ADMIN'
-                  ? { ...parsed, role: 'SUPER_ADMIN' }
-                  : parsed;
+                String(withFixedPic.id) === '3296' && withFixedPic.role !== 'SUPER_ADMIN'
+                  ? { ...withFixedPic, role: 'SUPER_ADMIN' }
+                  : withFixedPic;
               const synced = syncProfileFromLocalApplications(normalizedParsed);
               savedProfile = synced;
               if (synced !== parsed) {
