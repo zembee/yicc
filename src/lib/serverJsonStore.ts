@@ -54,7 +54,7 @@ export function writeJsonStore<T>(filename: string, data: T): void {
   }
 }
 
-function getSupabaseStorageClient() {
+export function getSupabaseStorageClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -96,20 +96,50 @@ export async function readCloudJsonStore<T>(filename: string, fallback: T): Prom
   return readJsonStore<T>(filename, fallback);
 }
 
+const MAX_RETAINED_VERSIONS = 2;
+
+async function pruneOldCloudVersions(
+  bucket: ReturnType<ReturnType<typeof createClient>['storage']['from']>,
+  dir: string
+): Promise<void> {
+  try {
+    const { data: files, error } = await bucket.list(dir, {
+      limit: 100,
+      sortBy: { column: 'name', order: 'desc' },
+    });
+    if (error || !files) return;
+
+    const obsolete = files
+      .filter((f) => f.name.endsWith('.json'))
+      .slice(MAX_RETAINED_VERSIONS)
+      .map((f) => `${dir}/${f.name}`);
+
+    if (obsolete.length > 0) {
+      await bucket.remove(obsolete);
+    }
+  } catch {
+    // Best-effort cleanup; ignore if storage RLS disallows delete
+  }
+}
+
 export async function writeCloudJsonStore<T>(filename: string, data: T): Promise<void> {
   writeJsonStore(filename, data);
   const sb = getSupabaseStorageClient();
   if (sb) {
     try {
+      const dir = versionDir(filename);
+      const bucket = sb.storage.from('participants-assets');
       const buf = Buffer.from(JSON.stringify(data, null, 2), 'utf8');
       const version = `${String(Date.now()).padStart(15, '0')}-${Math.random().toString(36).slice(2, 8)}`;
-      const { error } = await sb.storage
-        .from('participants-assets')
-        .upload(`${versionDir(filename)}/${version}.json`, buf, {
-          contentType: 'application/json',
-          cacheControl: '0',
-        });
-      if (error) console.warn(`writeCloudJsonStore(${filename}) cloud upload failed:`, error.message);
+      const { error } = await bucket.upload(`${dir}/${version}.json`, buf, {
+        contentType: 'application/json',
+        cacheControl: '0',
+      });
+      if (error) {
+        console.warn(`writeCloudJsonStore(${filename}) cloud upload failed:`, error.message);
+      } else {
+        await pruneOldCloudVersions(bucket, dir);
+      }
     } catch (err) {
       console.warn(`writeCloudJsonStore(${filename}) cloud upload error:`, err);
     }

@@ -1,0 +1,15 @@
+{
+  "repo": "../yicc-ux-ui",
+  "branch": "main",
+  "snapshotsPath": [
+    "*.html",
+    "*.css"
+  ],
+  "lastSyncedCommit": "e355aaefe4dd9f0eb85b44376f333c5924624862",
+  "lastSyncedAt": "2026-12-09T07:40:20.000Z",
+  "map": {
+    "home-feature-shortcuts": "src/components/home/FeatureShortcuts.view.tsx",
+    "home-yconnect-band": "src/components/home/YConnectBand.view.tsx",
+    "theme.css": "src/app/globals.css"
+  }
+}

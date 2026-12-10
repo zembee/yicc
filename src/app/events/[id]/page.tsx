@@ -521,7 +521,7 @@ export default function EventDetailPage() {
       ? event.gallery_images
       : [
           event.image_url ||
-            'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp',
+            'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp',
         ];
 
   const otherEvents = mockEvents.filter((ev) => ev.id !== event.id).slice(0, 3);
@@ -1306,7 +1306,7 @@ export default function EventDetailPage() {
                   <img
                     src={
                       ev.image_url ||
-                      'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp'
+                      'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp'
                     }
                     alt={ev.title}
                     loading="lazy"

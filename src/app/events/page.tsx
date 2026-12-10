@@ -527,7 +527,7 @@ function EventsContent() {
                       <img
                         src={
                           course.image_url ||
-                          'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/home/event_training.webp'
+                          'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/home/event_training.webp'
                         }
                         alt={cleanTitle}
                         loading="lazy"

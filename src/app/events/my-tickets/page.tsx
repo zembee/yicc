@@ -73,7 +73,7 @@ export default function MyTicketsPage() {
       <div className="relative overflow-hidden bg-[#141A2C] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-[0_10px_30px_rgba(20,26,44,0.18)] border-b-[3px] border-[#FB7170] flex items-center justify-between gap-3">
         <div className="absolute inset-0 pointer-events-none select-none">
           <img
-            src="https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp"
+            src="https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp"
             alt=""
             aria-hidden="true"
             className="w-full h-full object-cover object-right opacity-25"
@@ -194,7 +194,7 @@ export default function MyTicketsPage() {
             className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm flex flex-col sm:flex-row"
           >
             <img
-              src={ev.image_url || 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/home/event_training.webp'}
+              src={ev.image_url || 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/home/event_training.webp'}
               alt={ev.title}
               className="w-full sm:w-36 h-32 sm:h-auto object-cover shrink-0"
             />

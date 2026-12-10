@@ -7,7 +7,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const { Client } = pg;
-const connectionString = 'postgresql://postgres.ygtiouphuajowaistiru:8HqOkhJ1tn7zom79@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres';
+const connectionString =
+  process.env.SUPABASE_DB_URL ||
+  'postgresql://postgres.xhiwjcofjxuaepvavwag:ksHdyxN4E0kTCm2L@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres';
 
 async function main() {
   const client = new Client({ connectionString });

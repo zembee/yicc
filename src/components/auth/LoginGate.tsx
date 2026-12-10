@@ -304,7 +304,7 @@ export const LoginGate: React.FC<{ children: React.ReactNode }> = ({ children })
             }}
           >
             <img
-              src="https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp"
+              src="https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp"
               alt=""
               className="w-full h-full object-cover object-center opacity-70"
             />

@@ -205,7 +205,7 @@ export default function RegisterPage() {
 
     try {
       const lineUserId = lineProfile?.userId || `U_LINE_${matchedParticipant.id}_${Date.now()}`;
-      const actualPicture = matchedParticipant.profile_picture_url || lineProfile?.pictureUrl || 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp';
+      const actualPicture = matchedParticipant.profile_picture_url || lineProfile?.pictureUrl || 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp';
       const targetHouse = houses.find((h) => h.id === matchedParticipant.star_group) || mockHouses[0];
 
       const linkedProfile: UserProfile = {

@@ -150,7 +150,7 @@ export const ParticipantDetailView: React.FC<ParticipantDetailViewProps> = ({ id
       <PhotoLightbox
         isOpen={isPhotoOpen}
         onClose={() => setIsPhotoOpen(false)}
-        src={participant.profile_picture_url || 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp'}
+        src={participant.profile_picture_url || 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp'}
         alt={participant.name_thai}
         caption={participant.name_thai}
       />
@@ -192,7 +192,7 @@ export const ParticipantDetailView: React.FC<ParticipantDetailViewProps> = ({ id
                 className="block w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[#0D1321] ring-2 ring-[#ECD28E]/50 shadow-[0_12px_30px_rgba(0,0,0,0.4)] cursor-zoom-in hover:ring-[#ECD28E] transition"
               >
                 <img
-                  src={participant.profile_picture_url || 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp'}
+                  src={participant.profile_picture_url || 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp'}
                   alt={participant.name_thai}
                   className="w-full h-full object-cover object-top"
                   onError={(e) => {

@@ -212,7 +212,7 @@ export default function PrivilegeDetailPage() {
           alt={privilege.title}
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).src =
-              'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/home/unsplash_hEC6zxdFF0M.webp';
+              'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/home/unsplash_hEC6zxdFF0M.webp';
           }}
           className="absolute inset-0 w-full h-full object-cover"
         />

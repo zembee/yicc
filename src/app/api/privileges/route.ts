@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       category: body.category || 'Lifestyle',
       points_required: Number(body.points_required) || 100,
       expiry_date: body.expiry_date?.trim() || '31 ธ.ค. 2026',
-      image_url: body.image_url?.trim() || 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/home/unsplash_hEC6zxdFF0M.webp',
+      image_url: body.image_url?.trim() || 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/home/unsplash_hEC6zxdFF0M.webp',
       description: body.description?.trim() || '',
       conditions: Array.isArray(body.conditions) && body.conditions.length > 0
         ? body.conditions

@@ -92,7 +92,9 @@ async function main() {
 
   // Also sync new local URLs to Supabase DB!
   try {
-    const connectionString = 'postgresql://postgres.ygtiouphuajowaistiru:8HqOkhJ1tn7zom79@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres';
+    const connectionString =
+      process.env.SUPABASE_DB_URL ||
+      'postgresql://postgres.xhiwjcofjxuaepvavwag:ksHdyxN4E0kTCm2L@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres';
     const { Client } = pg;
     const client = new Client({ connectionString });
     await client.connect();

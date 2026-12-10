@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "design:status": "node scripts/design-sync.mjs status",
+    "design:diff": "node scripts/design-sync.mjs diff",
+    "design:mark-synced": "node scripts/design-sync.mjs mark-synced",
+    "design:verify": "npm run build && npm run design:mark-synced"
   },
   "dependencies": {
     "@line/liff": "^2.32.0",

@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       reward_xp: Number(body.reward_xp) || 100,
       is_mandatory: Boolean(body.is_mandatory),
       status: body.status || 'UPCOMING',
-      image_url: body.image_url?.trim() || 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/home/unsplash_hEC6zxdFF0M.webp',
+      image_url: body.image_url?.trim() || 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/home/unsplash_hEC6zxdFF0M.webp',
       event_type: body.event_type || 'course',
       fee_member: body.fee_member !== undefined ? Number(body.fee_member) : 1500,
       fee_guest: body.fee_guest !== undefined ? Number(body.fee_guest) : 2500,

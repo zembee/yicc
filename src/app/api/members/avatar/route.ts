@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import {
+  getSupabaseStorageClient,
+  readCloudJsonStore,
+  writeCloudJsonStore,
+} from '@/lib/serverJsonStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,14 +20,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB raw upload limit
 const MAX_DATA_URL_BYTES = 600 * 1024; // 600KB fallback limit for JSON store
 
-function getSupabaseServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key || url.includes('mock-yicc')) return null;
-  return createClient(url, key);
+function extractAvatarStoragePath(url?: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/\/storage\/v1\/object\/public\/participants-assets\/(avatars\/[^?]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
 }
 
 function findAvatarRecord(
@@ -79,7 +78,7 @@ export async function POST(req: NextRequest) {
     let resolvedPictureUrl = '';
     let storageSaved = false;
 
-    const sb = getSupabaseServerClient();
+    const sb = getSupabaseStorageClient();
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await req.formData();
@@ -200,6 +199,14 @@ export async function POST(req: NextRequest) {
       ? records.map((r) => (r === existing ? record : r))
       : [record, ...records];
     await writeCloudJsonStore(STORE_FILE, next);
+
+    if (sb && storageSaved && existing?.picture_url && existing.picture_url !== resolvedPictureUrl) {
+      const oldPath = extractAvatarStoragePath(existing.picture_url);
+      const newPath = extractAvatarStoragePath(resolvedPictureUrl);
+      if (oldPath && oldPath !== newPath) {
+        await sb.storage.from('participants-assets').remove([oldPath]).catch(() => {});
+      }
+    }
 
     let supabaseSaved = false;
     if (sb && (lineUserId || (memberId && UUID_RE.test(memberId)))) {

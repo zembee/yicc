@@ -679,12 +679,12 @@ function DirectoryContent() {
                   className="relative w-[166px] sm:w-[180px] h-[224px] snap-start rounded-[22px] overflow-hidden bg-[#0B101D] shadow-[0_8px_22px_rgba(13,19,33,0.12)] hover:-translate-y-0.5 transition-all duration-300 shrink-0 group block"
                 >
                   <img
-                    src={cm.profile_picture_url || 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp'}
+                    src={cm.profile_picture_url || 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp'}
                     alt={cm.name_thai}
                     loading="lazy"
                     className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://ygtiouphuajowaistiru.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp';
+                      (e.target as HTMLImageElement).src = 'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/participants/p_3296.webp';
                     }}
                   />
                   <div
