@@ -231,7 +231,7 @@ function PrivilegesContent() {
 
       {/* ================= 2. WARM IVORY CONTENT SHEET ================= */}
       <div className="relative z-10 pt-5 px-4 sm:px-6 min-h-[65vh]">
-        <div className="max-w-4xl mx-auto space-y-4">
+        <div data-ui-id="privileges-hub" className="max-w-4xl mx-auto space-y-4">
           {/* Non-Member Invite Card */}
           {!isMember && (
             <div className="bg-[#FDFBF5] border border-[#EFE2C2] rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">

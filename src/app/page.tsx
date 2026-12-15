@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
 import { useLiffAuth } from '@/contexts/LiffContext';
 import {
   mockHouses,
@@ -10,23 +9,14 @@ import {
   mockNotifications,
 } from '@/lib/mockData';
 import { EventItem, PrivilegeCategory } from '@/types';
-import {
-  Bell,
-  ChevronRight,
-  Coins,
-  Search,
-  ShieldCheck,
-  LogIn,
-  BadgeCheck,
-  Sparkles,
-  CalendarDays,
-  ArrowRight,
-  Ticket,
-  Clock,
-} from 'lucide-react';
 import { WebLoginModal } from '@/components/layout/WebLoginModal';
 import { GlobalSearchModal } from '@/components/layout/GlobalSearchModal';
-import { MemberCard } from '@/components/profile/MemberCard';
+import { HeroStageView } from '@/components/home/HeroStage.view';
+import {
+  UpcomingScheduleItem,
+  UpcomingScheduleView,
+} from '@/components/home/UpcomingSchedule.view';
+import { PrivilegesCarouselView } from '@/components/home/PrivilegesCarousel.view';
 import { FeatureShortcutsView } from '@/components/home/FeatureShortcuts.view';
 import { YConnectBandView } from '@/components/home/YConnectBand.view';
 import {
@@ -61,16 +51,7 @@ const THAI_SHORT_MONTHS = [
   'ธ.ค.',
 ];
 
-interface UpcomingFeedItem {
-  id: string;
-  href: string;
-  badgeLabel: 'คอร์สเรียน' | 'กิจกรรม';
-  countdownText: string;
-  title: string;
-  timeAndLocation: string;
-  weekdayShort: string;
-  dayNumber: string;
-  monthShort: string;
+interface UpcomingFeedItem extends UpcomingScheduleItem {
   sortTime: number;
 }
 
@@ -269,342 +250,45 @@ export default function HomePage() {
   return (
     <div className="w-full bg-[#F6F4EF] text-[#161C2C] pb-4">
       {/* ================= 1. OBSIDIAN LUXURY STAGE (GREETING + MEMBER CARD + POINTS ROW) ================= */}
-      <section className="relative overflow-hidden luxury-stage text-white pt-4 pb-5 px-4 sm:px-6 rounded-b-[28px] shadow-[0_14px_34px_rgba(9,13,24,0.28)]">
-        <div className="relative z-10 max-w-4xl mx-auto space-y-4">
-          {/* Top Utility Row */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ECD28E]/90">
-                  YOUNG FTI ELITE 11
-                </span>
-                <BadgeCheck className="w-3.5 h-3.5 text-[#ECD28E] shrink-0" />
-              </div>
-              <h1 className="text-base sm:text-lg font-extrabold text-white truncate leading-snug">
-                {activeProfile
-                  ? `สวัสดี, ${activeProfile.display_name.split(' ')[0]}`
-                  : 'Member Connect Hub'}
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsSearchModalOpen(true)}
-                aria-label="ค้นหาทั้งหมด"
-                className="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/15 backdrop-blur-sm flex items-center justify-center transition"
-              >
-                <Search className="w-4 h-4 text-white" />
-              </button>
-
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  aria-label="แดชบอร์ดแอดมิน"
-                  className="md:hidden w-9 h-9 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 backdrop-blur-sm flex items-center justify-center text-emerald-300 transition"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                </Link>
-              )}
-
-              <Link
-                href="/notifications"
-                aria-label="การแจ้งเตือน"
-                className="relative w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/15 backdrop-blur-sm flex items-center justify-center transition"
-              >
-                <Bell className="w-4 h-4 text-white" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FB7170] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                    {unreadCount}
-                  </span>
-                )}
-              </Link>
-            </div>
-          </div>
-
-          {/* Single Slim VIP Member Card */}
-          <div className="pt-0.5">
-            {activeProfile ? (
-              <MemberCard
-                profile={activeProfile}
-                houseName={displayHouseName}
-                memberCode={memberCode}
-                tier={tier}
-                isFlipped={isCardFlipped}
-                onToggleFlip={() => setIsCardFlipped((prev) => !prev)}
-                showFlipButton={false}
-              />
-            ) : (
-              <div className="mx-auto w-full max-w-xl rounded-[22px] p-5 sm:p-6 border border-[#C5A059]/35 bg-gradient-to-br from-[#0E1424] via-[#172038] to-[#1E2A46] shadow-[0_14px_34px_rgba(0,0,0,0.28)] space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0">
-                      <img
-                        src="/YFTI-11-Logo.jpg"
-                        alt="Young FTI ELITE 11"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <div>
-                      <p className="text-sm font-extrabold tracking-tight text-white">
-                        YOUNG FTI <span className="font-light text-[#ECD28E]">ELITE 11</span>
-                      </p>
-                      <p className="text-[11px] text-slate-300">Executive Member Pass</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-white/10 border border-[#DFC27D]/30 text-[10px] font-bold text-[#ECD28E]">
-                    MEMBER PASS
-                  </span>
-                </div>
-
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                  เข้าสู่ระบบสมาชิกเพื่อเปิดใช้งานบัตรดิจิทัล QR Code รับสิทธิพิเศษ และเชื่อมต่อเครือข่ายธุรกิจรุ่นที่ 11
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => setIsLoginModalOpen(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl luxury-gold-btn !text-[#12192B] text-xs sm:text-sm font-extrabold transition"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span>เข้าสู่ระบบสมาชิก</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Integrated Points & Coupon Bar Inside Obsidian Stage */}
-          <div className="max-w-xl mx-auto pt-0.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <img
-                src="/images/icons/points.webp?v=2"
-                alt=""
-                aria-hidden="true"
-                className="w-9 h-9 object-contain shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
-              />
-              <div className="min-w-0">
-                <p className="text-[11px] text-slate-300 font-medium leading-none">
-                  คะแนนสะสมของคุณ
-                </p>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-lg sm:text-xl font-extrabold text-white tabular-nums leading-none">
-                    {points.toLocaleString()}
-                  </span>
-                  <span className="text-xs font-bold text-[#ECD28E]">Pts</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                href="/privileges?tab=history"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition"
-              >
-                <Ticket className="w-3.5 h-3.5 text-[#ECD28E]" />
-                <span>คูปอง</span>
-              </Link>
-              <Link
-                href="/privileges"
-                className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold transition"
-              >
-                <span>แลกสิทธิ์</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroStageView
+        activeProfile={activeProfile}
+        isAdmin={isAdmin}
+        unreadCount={unreadCount}
+        displayHouseName={displayHouseName}
+        memberCode={memberCode}
+        tier={tier}
+        points={points}
+        isCardFlipped={isCardFlipped}
+        onToggleFlip={() => setIsCardFlipped((prev) => !prev)}
+        onOpenSearch={() => setIsSearchModalOpen(true)}
+        onOpenLogin={() => setIsLoginModalOpen(true)}
+      />
 
       {/* ================= 2. UPCOMING SCHEDULE CAROUSEL (กำลังจะมาถึง) ================= */}
-      {upcomingFeed.length > 0 && (
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-extrabold text-[#161C2C] flex items-center gap-1.5">
-              <CalendarDays className="w-4 h-4 text-[#B18A3B]" />
-              <span>กำลังจะมาถึง</span>
-            </h2>
-            <span className="text-xs font-semibold text-slate-400 tabular-nums">
-              {activeUpcomingIdx + 1} / {upcomingFeed.length}
-            </span>
-          </div>
-
-          <div
-            ref={upcomingScrollRef}
-            onScroll={handleUpcomingScroll}
-            className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1"
-          >
-            {upcomingFeed.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="w-full shrink-0 snap-center bg-white rounded-[22px] p-3.5 sm:p-4 shadow-[0_8px_24px_rgba(13,19,33,0.05)] hover:shadow-[0_12px_28px_rgba(13,19,33,0.09)] transition flex items-center gap-3.5 group"
-              >
-                {/* Dark Obsidian Date Badge */}
-                <div className="w-[56px] h-[66px] rounded-[15px] bg-[#12192B] text-white flex flex-col items-center justify-center shrink-0">
-                  <span className="text-[10px] font-medium text-slate-300 leading-none">
-                    {item.weekdayShort}
-                  </span>
-                  <span className="text-xl font-extrabold text-white leading-tight tabular-nums my-0.5">
-                    {item.dayNumber}
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-300 leading-none">
-                    {item.monthShort}
-                  </span>
-                </div>
-
-                {/* Schedule Details */}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F6EFE0] text-[#9A742B] text-[10px] font-bold">
-                      {item.badgeLabel}
-                    </span>
-                    <span className="text-[11px] font-bold text-[#B84A39]">
-                      {item.countdownText}
-                    </span>
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-extrabold text-[#161C2C] line-clamp-2 leading-snug group-hover:text-[#9A742B] transition-colors">
-                    {item.title}
-                  </h3>
-                  <p className="text-[11px] text-slate-500 flex items-center gap-1 truncate">
-                    <Clock className="w-3 h-3 text-[#B18A3B] shrink-0" />
-                    <span className="truncate">{item.timeAndLocation}</span>
-                  </p>
-                </div>
-
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-              </Link>
-            ))}
-          </div>
-
-          {upcomingFeed.length > 1 && (
-            <div className="flex items-center justify-center gap-1.5 pt-0.5">
-              {upcomingFeed.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-label={`รายการที่ ${idx + 1}`}
-                  onClick={() => {
-                    const el = upcomingScrollRef.current;
-                    if (el) {
-                      el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
-                    }
-                    setActiveUpcomingIdx(idx);
-                  }}
-                  className={`h-1 rounded-full transition-all ${
-                    idx === activeUpcomingIdx ? 'w-5 bg-[#B18A3B]' : 'w-1.5 bg-[#D8D1C5]'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+      <UpcomingScheduleView
+        items={upcomingFeed}
+        scrollRef={upcomingScrollRef}
+        activeIndex={activeUpcomingIdx}
+        onScroll={handleUpcomingScroll}
+        onSelectIndex={(idx) => {
+          const el = upcomingScrollRef.current;
+          if (el) {
+            el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+          }
+          setActiveUpcomingIdx(idx);
+        }}
+      />
 
       {/* ================= 3. PRIVILEGES PEEK CAROUSEL (สิทธิพิเศษสำหรับคุณ) ================= */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base sm:text-lg font-extrabold text-[#161C2C] flex items-center gap-1.5">
-            <span>สิทธิพิเศษสำหรับคุณ</span>
-            <Sparkles className="w-4 h-4 text-[#B18A3B]" />
-          </h2>
-          <Link
-            href="/privileges"
-            className="text-xs font-bold text-[#9A742B] hover:text-[#161C2C] inline-flex items-center gap-1 transition"
-          >
-            <span>ดูทั้งหมด</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        {/* Category Filter Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-          {PRIVILEGE_FILTERS.map((cat) => {
-            const isActive = selectedPrivCategory === cat.value;
-            return (
-              <button
-                key={cat.value}
-                type="button"
-                onClick={() => setSelectedPrivCategory(cat.value)}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 border ${
-                  isActive
-                    ? 'bg-white text-[#9A742B] border-[#C5A059] shadow-[0_2px_10px_rgba(197,160,89,0.18)]'
-                    : 'bg-white text-[#161C2C] border-transparent shadow-[0_2px_8px_rgba(13,19,33,0.04)] hover:border-[#C5A059]/60'
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Horizontal Full-Bleed Overlay Offer Cards */}
-        <div
-          ref={privScrollRef}
-          onScroll={handlePrivScroll}
-          className="flex gap-3.5 overflow-x-auto pt-1 pb-4 -mb-2 snap-x no-scrollbar -mr-4 pr-4 sm:mr-0 sm:pr-0"
-        >
-          {filteredPrivileges.map((priv) => (
-            <Link
-              key={priv.id}
-              href={`/privileges/${priv.id}`}
-              className="relative w-[268px] sm:w-[290px] h-[252px] sm:h-[268px] snap-start rounded-[24px] overflow-hidden bg-[#0D1321] shadow-[0_8px_22px_rgba(13,19,33,0.12)] transition shrink-0 group block"
-            >
-              <img
-                src={priv.image_url}
-                alt={priv.title}
-                loading="lazy"
-                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#090E1A]/95 via-[#090E1A]/45 to-[#090E1A]/20" />
-
-              <div className="relative z-10 h-full p-4 flex flex-col justify-between text-white">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-1 rounded-full bg-[#0D1321]/75 backdrop-blur-md text-[10px] font-bold text-[#ECD28E] uppercase tracking-wide">
-                    {priv.category}
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-[#0D1321]/70 backdrop-blur-md border border-[#DFC27D]/40 text-[#F5E6BE] text-[10px] font-extrabold">
-                    {priv.discount_label}
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="space-y-0.5">
-                    <p className="text-base font-extrabold text-white truncate drop-shadow-sm">
-                      {priv.merchant}
-                    </p>
-                    <p className="text-xs text-slate-200/90 line-clamp-1 leading-snug">
-                      {priv.title}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2.5 border-t border-white/15">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-white tabular-nums">
-                      <Coins className="w-4 h-4 text-[#DFC27D]" />
-                      {priv.points_required}
-                    </span>
-                    <span className="px-4 py-1.5 rounded-xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold">
-                      รับสิทธิ์
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {filteredPrivileges.length > 1 && (
-          <div className="flex items-center justify-center gap-1.5 pt-0.5">
-            {filteredPrivileges.map((priv, idx) => (
-              <span
-                key={priv.id}
-                className={`h-1 rounded-full transition-all ${
-                  idx === activePrivIdx ? 'w-5 bg-[#B18A3B]' : 'w-1.5 bg-[#D8D1C5]'
-                }`}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      <PrivilegesCarouselView
+        filters={PRIVILEGE_FILTERS}
+        selectedCategory={selectedPrivCategory}
+        onSelectCategory={setSelectedPrivCategory}
+        privileges={filteredPrivileges}
+        scrollRef={privScrollRef}
+        activeIndex={activePrivIdx}
+        onScroll={handlePrivScroll}
+      />
 
       {/* ================= 4. THREE FEATURE SHORTCUT CARDS (คอร์สเรียน | กิจกรรม | ข่าวสาร) ================= */}
       <FeatureShortcutsView />

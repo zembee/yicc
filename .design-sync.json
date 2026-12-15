@@ -5,11 +5,20 @@
     "*.html",
     "*.css"
   ],
-  "lastSyncedCommit": "e355aaefe4dd9f0eb85b44376f333c5924624862",
-  "lastSyncedAt": "2026-12-09T07:40:20.000Z",
+  "lastSyncedCommit": "8eae8846fed32aaebea27c0e94c7bed8bdcb5e33",
+  "lastSyncedAt": "2026-12-14T11:12:36.164Z",
   "map": {
+    "home-hero-stage": "src/components/home/HeroStage.view.tsx",
+    "home-upcoming-schedule": "src/components/home/UpcomingSchedule.view.tsx",
+    "home-privileges-carousel": "src/components/home/PrivilegesCarousel.view.tsx",
     "home-feature-shortcuts": "src/components/home/FeatureShortcuts.view.tsx",
     "home-yconnect-band": "src/components/home/YConnectBand.view.tsx",
+    "directory-list": "src/app/directory/page.tsx",
+    "events-list": "src/app/events/page.tsx",
+    "news-feed": "src/components/news/NewsFeed.view.tsx",
+    "notifications-feed": "src/app/notifications/page.tsx",
+    "privileges-hub": "src/app/privileges/page.tsx",
+    "member-profile": "src/app/profile/page.tsx",
     "theme.css": "src/app/globals.css"
   }
 }

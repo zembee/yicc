@@ -178,7 +178,7 @@ export default function NotificationsPage() {
 
       {/* ================= 2. WARM IVORY CONTENT SHEET ================= */}
       <div className="relative z-10 pt-5 pb-2 px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto space-y-3">
+        <div data-ui-id="notifications-feed" className="max-w-4xl mx-auto space-y-3">
           {filteredItems.length === 0 ? (
             <div className="bg-white rounded-[24px] p-12 text-center shadow-[0_8px_26px_rgba(13,19,33,0.05)] space-y-2">
               <Bell className="w-8 h-8 text-slate-300 mx-auto" />

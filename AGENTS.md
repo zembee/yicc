@@ -16,8 +16,17 @@
 
 | `data-ui-id` | ไฟล์ Presentation View | Container / Logic ที่ควบคุม |
 | --- | --- | --- |
+| `home-hero-stage` | `src/components/home/HeroStage.view.tsx` | `src/app/page.tsx` |
+| `home-upcoming-schedule` | `src/components/home/UpcomingSchedule.view.tsx` | `src/app/page.tsx` |
+| `home-privileges-carousel` | `src/components/home/PrivilegesCarousel.view.tsx` | `src/app/page.tsx` |
 | `home-feature-shortcuts` | `src/components/home/FeatureShortcuts.view.tsx` | `src/app/page.tsx` |
 | `home-yconnect-band` | `src/components/home/YConnectBand.view.tsx` | `src/app/page.tsx` |
+| `directory-list` | `src/app/directory/page.tsx` | `src/app/directory/page.tsx` |
+| `events-list` | `src/app/events/page.tsx` | `src/app/events/page.tsx` |
+| `news-feed` | `src/components/news/NewsFeed.view.tsx` | `src/app/news/page.tsx` |
+| `notifications-feed` | `src/app/notifications/page.tsx` | `src/app/notifications/page.tsx` |
+| `privileges-hub` | `src/app/privileges/page.tsx` | `src/app/privileges/page.tsx` |
+| `member-profile` | `src/app/profile/page.tsx` | `src/app/profile/page.tsx` |
 | `theme.css` | `src/app/globals.css` | Global Theme |
 
 ## Skills ที่มีให้เรียกใช้

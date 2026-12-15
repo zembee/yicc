@@ -460,7 +460,7 @@ function EventsContent() {
       </section>
 
       {/* ================= 2. MAIN CONTENT SECTIONS ================= */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 space-y-6">
+      <div data-ui-id="events-list" className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 space-y-6">
         {/* Crisp White Search Input */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />

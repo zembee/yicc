@@ -342,7 +342,7 @@ export default function ProfilePage() {
 
       {/* ================= 2. WARM IVORY CONTENT SHEET ================= */}
       <div className="relative z-10 pt-5 px-4 sm:px-6 min-h-[65vh]">
-        <div className="max-w-4xl mx-auto space-y-5 sm:space-y-6">
+        <div data-ui-id="member-profile" className="max-w-4xl mx-auto space-y-5 sm:space-y-6">
           {/* Contact & Business Details */}
           <InfoCard eyebrow="Member Details" title="ข้อมูลสมาชิก" iconSrc="/images/icons/profile.webp?v=2">
             <InfoGrid>

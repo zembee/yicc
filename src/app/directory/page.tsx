@@ -579,7 +579,7 @@ function DirectoryContent() {
 
       {/* 2. Warm Ivory Content Sheet */}
       <div className="relative z-10 pt-5 px-4 sm:px-6 min-h-[65vh]">
-        <div className="max-w-5xl mx-auto space-y-5">
+        <div data-ui-id="directory-list" className="max-w-5xl mx-auto space-y-5">
           {/* Expandable Advanced Filter Bar (House / Business Category / Cohort) */}
           {(showAdvancedFilters || selectedHouse !== 'ALL' || selectedCategory !== 'ALL' || selectedCohort !== 'ALL') && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
