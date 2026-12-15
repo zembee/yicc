@@ -274,7 +274,7 @@ export function ProgressSection({
           </div>
         </div>
 
-        {/* Segmented Tab Switcher: คอร์สเรียนและภารกิจ | ประวัติกิจกรรม */}
+        {/* Segmented Tab Switcher: คลาสเรียนและภารกิจ | ประวัติกิจกรรม */}
         <div
           className="grid grid-cols-2 gap-1.5 p-1 bg-[#F6F4EF] rounded-2xl"
           role="tablist"
@@ -291,7 +291,7 @@ export function ProgressSection({
                 : 'text-slate-600 hover:text-[#161C2C]'
             }`}
           >
-            <span>คอร์สเรียนและภารกิจ</span>
+            <span>คลาสเรียนและภารกิจ</span>
           </button>
           <button
             type="button"

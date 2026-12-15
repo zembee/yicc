@@ -566,7 +566,7 @@ export default function EventDetailPage() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition bg-white/10 hover:bg-white/15 px-3.5 py-1.5 rounded-full backdrop-blur-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#ECD28E]" />
-              <span>{isCourse ? 'กลับหน้าคอร์สเรียน' : 'กลับหน้ากิจกรรม'}</span>
+              <span>{isCourse ? 'กลับหน้าคลาสเรียน' : 'กลับหน้ากิจกรรม'}</span>
             </Link>
             <button
               onClick={handleShare}
@@ -585,7 +585,7 @@ export default function EventDetailPage() {
                 </span>
               ) : (
                 <span className="px-3 py-0.5 rounded-full bg-white/15 text-white text-[11px] font-bold backdrop-blur-sm">
-                  {isCourse ? 'คอร์สเรียน' : 'กิจกรรมทั่วไป'}
+                  {isCourse ? 'คลาสเรียน' : 'กิจกรรมทั่วไป'}
                 </span>
               )}
               {event.isCheckedIn ? (

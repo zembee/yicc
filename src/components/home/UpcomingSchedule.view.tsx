@@ -5,7 +5,7 @@ import { ArrowRight, CalendarDays, ChevronRight, Clock } from 'lucide-react';
 export interface UpcomingScheduleItem {
   id: string;
   href: string;
-  badgeLabel: 'คอร์สเรียน' | 'กิจกรรม';
+  badgeLabel: 'คลาสเรียน' | 'กิจกรรม';
   countdownText: string;
   title: string;
   timeAndLocation: string;
@@ -67,11 +67,11 @@ export function UpcomingScheduleView({
             className="w-full shrink-0 snap-center bg-white rounded-[22px] p-3.5 sm:p-4 shadow-[0_8px_24px_rgba(13,19,33,0.05)] hover:shadow-[0_12px_28px_rgba(13,19,33,0.09)] transition flex items-center gap-3.5 group"
           >
             {/* Dark Obsidian Date Badge */}
-            <div className="w-[56px] h-[66px] rounded-[15px] bg-[#12192B] text-white flex flex-col items-center justify-center shrink-0">
+            <div className="w-[54px] h-[60px] rounded-[14px] bg-[#12192B] text-white flex flex-col items-center justify-center shrink-0">
               <span className="text-[10px] font-medium text-slate-300 leading-none">
                 {item.weekdayShort}
               </span>
-              <span className="text-xl font-extrabold text-white leading-tight tabular-nums my-0.5">
+              <span className="text-lg font-extrabold text-white leading-tight tabular-nums">
                 {item.dayNumber}
               </span>
               <span className="text-[10px] font-medium text-slate-300 leading-none">
@@ -104,15 +104,15 @@ export function UpcomingScheduleView({
       </div>
 
       {items.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5 pt-0.5">
+        <div className="flex items-center justify-center gap-1.5 pt-1.5">
           {items.map((item, idx) => (
             <button
               key={item.id}
               type="button"
               aria-label={`รายการที่ ${idx + 1}`}
               onClick={() => onSelectIndex(idx)}
-              className={`h-1 rounded-full transition-all ${
-                idx === activeIndex ? 'w-5 bg-[#B18A3B]' : 'w-1.5 bg-[#D8D1C5]'
+              className={`h-1.5 rounded-full transition-all ${
+                idx === activeIndex ? 'w-5 bg-[#C5A059]' : 'w-1.5 bg-slate-300'
               }`}
             />
           ))}

@@ -7,6 +7,7 @@ import { useLiffAuth } from '@/contexts/LiffContext';
 import { mockPrivileges } from '@/lib/mockData';
 import { PrivilegeCategory } from '@/types';
 import { ActivePrivilegeModal, ActivePrivilegeData } from '@/components/privileges/ActivePrivilegeModal';
+import { SPONSOR_BRANDS } from '@/components/privileges/sponsorCatalog';
 import { PrivilegesPageSkeleton } from '@/components/ui/PageSkeletons';
 import {
   Search,
@@ -130,7 +131,10 @@ function PrivilegesContent() {
   return (
     <div className="w-full bg-[#F6F4EF] pb-4">
       {/* ================= 1. CURVED OBSIDIAN HEADER + ICON CATEGORY BAR (FIXED IN FRONT) ================= */}
-      <section className="sticky top-0 md:top-24 z-30 luxury-stage text-white pt-4 pb-5 px-4 sm:px-6 rounded-b-[28px] shadow-[0_14px_34px_rgba(9,13,24,0.28)] overflow-hidden">
+      <section
+        data-ui-id="privileges-header"
+        className="sticky top-0 md:top-24 z-30 luxury-stage text-white pt-5 pb-6 px-4 sm:px-6 rounded-b-[32px] shadow-[0_14px_34px_rgba(9,13,24,0.28)] overflow-hidden"
+      >
         <div
           aria-hidden="true"
           className="absolute inset-0 pointer-events-none"
@@ -175,13 +179,13 @@ function PrivilegesContent() {
 
           {/* Floating Crisp White Search Input */}
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ค้นหาสิทธิพิเศษ ร้านค้า หรือหมวดหมู่..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white text-[#1E2538] text-xs sm:text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B38] shadow-sm"
+              className="w-full h-11 pl-10 pr-9 rounded-full bg-white text-[#161C2C] text-xs sm:text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B38] shadow-[0_6px_18px_rgba(0,0,0,0.18)]"
             />
             {searchQuery && (
               <button
@@ -226,6 +230,36 @@ function PrivilegesContent() {
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* ================= 1.5 SPONSOR LOGOS ================= */}
+      <section
+        data-ui-id="privileges-sponsors"
+        className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 space-y-2.5"
+      >
+        <h2 className="text-sm sm:text-base font-extrabold text-[#161C2C] tracking-wide">
+          SPONSOR
+        </h2>
+        <div className="grid grid-cols-4 gap-2.5">
+          {SPONSOR_BRANDS.slice(0, 4).map((b) => (
+            <Link
+              key={b.id}
+              href={`/sponsors/${b.id}`}
+              className="flex flex-col items-center gap-1.5 group"
+            >
+              <span className="w-full h-[64px] rounded-[18px] bg-white flex items-center justify-center px-2 border-2 border-transparent shadow-[0_4px_14px_rgba(13,19,33,0.06)] group-hover:border-[#E8DDC4] group-active:scale-95 transition">
+                <img
+                  src={b.mark || b.logo}
+                  alt={b.name}
+                  className="w-9 h-9 object-contain"
+                />
+              </span>
+              <span className="text-[10px] font-bold text-slate-500 truncate max-w-full">
+                {b.name}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -317,7 +351,7 @@ function PrivilegesContent() {
               <Link
                 key={priv.id}
                 href={`/privileges/${priv.id}`}
-                className="bg-white rounded-2xl overflow-hidden shadow-[0_6px_22px_rgba(13,19,33,0.06)] hover:shadow-[0_12px_28px_rgba(13,19,33,0.11)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group"
+                className="bg-white rounded-[22px] overflow-hidden shadow-[0_8px_24px_rgba(13,19,33,0.06)] hover:shadow-[0_12px_28px_rgba(13,19,33,0.11)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group"
               >
                 <div className="relative aspect-[4/3] bg-[#0D1321] overflow-hidden">
                   <img
@@ -329,27 +363,27 @@ function PrivilegesContent() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
 
                   {/* Top-Left Obsidian-Gold Discount Badge */}
-                  <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-lg bg-[#0D1321]/90 backdrop-blur-md border border-[#DFC27D]/40 text-[#ECD28E] text-[10px] font-bold shadow-sm max-w-[75%] truncate">
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-[#0D1321]/85 backdrop-blur-md text-[#F5E6BE] text-[10px] font-extrabold shadow-sm max-w-[75%] truncate">
                     {priv.discount_label}
                   </span>
 
                   {/* Bottom-Right Satin Gold Points Badge */}
-                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/95 text-[#161C2C] text-[10px] font-extrabold tabular-nums shadow-sm">
-                    <Coins className="w-2.5 h-2.5 text-[#B18A3B]" />
+                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-[#161C2C] text-[10px] font-extrabold tabular-nums shadow-[0_4px_10px_rgba(0,0,0,0.18)]">
+                    <Coins className="w-3 h-3 text-[#B18A3B]" />
                     {priv.points_required} Pts
                   </span>
                 </div>
 
-                <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-0.5">
-                    <h3 className="text-xs sm:text-sm font-bold text-[#161C2C] line-clamp-1 group-hover:text-[#9A742B] transition-colors">
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#161C2C] line-clamp-1 group-hover:text-[#9A742B] transition-colors">
                       {priv.title}
                     </h3>
                     <p className="text-[11px] text-slate-500 truncate">{priv.merchant}</p>
                   </div>
 
                   {/* Satin Champagne Gold Pill Redeem CTA */}
-                  <div className="w-full py-1.5 rounded-full luxury-gold-btn text-center text-[11px] font-bold transition">
+                  <div className="w-full py-2 rounded-xl luxury-gold-btn !text-[#12192B] text-center text-xs font-extrabold transition">
                     แลกรับสิทธิ์
                   </div>
                 </div>

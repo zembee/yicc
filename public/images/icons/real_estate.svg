@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26324F"/><stop offset="1" stop-color="#0E1424"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151D31"/><stop offset="1" stop-color="#090D18"/></linearGradient>
+    <linearGradient id="roofL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34405F"/><stop offset="1" stop-color="#151D31"/></linearGradient>
+    <linearGradient id="roofR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A2338"/><stop offset="1" stop-color="#0B101D"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1DCA4"/><stop offset=".5" stop-color="#C9A55E"/><stop offset="1" stop-color="#8F6E2E"/></linearGradient>
+    <radialGradient id="shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="132" cy="222" rx="96" ry="16" fill="url(#shadow)"/>
+  <!-- side wall -->
+  <path d="M176 118 L214 100 L214 196 L176 214 Z" fill="url(#side)"/>
+  <!-- front wall -->
+  <path d="M48 118 L176 118 L176 214 L48 214 Z" fill="url(#front)"/>
+  <!-- roof -->
+  <path d="M34 124 L112 52 L190 124 Z" fill="url(#roofL)"/>
+  <path d="M112 52 L150 34 L226 104 L190 124 Z" fill="url(#roofR)"/>
+  <path d="M34 124 L112 52 L190 124" fill="none" stroke="#475373" stroke-width="2" stroke-linejoin="round" opacity=".7"/>
+  <!-- chimney -->
+  <path d="M164 46 L180 46 L180 80 L164 66 Z" fill="#141B2E"/>
+  <path d="M180 46 L190 41 L190 88 L180 80 Z" fill="#0A0F1B"/>
+  <!-- door -->
+  <path d="M96 156 a16 16 0 0 1 32 0 L128 214 L96 214 Z" fill="url(#gold)"/>
+  <circle cx="121" cy="186" r="2.6" fill="#5E4718"/>
+  <!-- windows -->
+  <rect x="60" y="140" width="24" height="24" rx="3" fill="url(#gold)"/>
+  <rect x="140" y="140" width="24" height="24" rx="3" fill="url(#gold)"/>
+  <path d="M72 140v24M60 152h24M152 140v24M140 152h24" stroke="#5E4718" stroke-width="2" opacity=".55"/>
+  <path d="M186 132 L204 124 L204 146 L186 154 Z" fill="#B8954E" opacity=".75"/>
+  <!-- base -->
+  <path d="M40 214 L182 214 L222 196 L222 204 L182 224 L40 224 Z" fill="#070B14"/>
+  <path d="M40 214 L182 214 L222 196" fill="none" stroke="#2A3550" stroke-width="2"/>
+</svg>

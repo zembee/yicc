@@ -84,7 +84,7 @@ export default function EventsCalendarPage() {
             <span className="font-light text-white/90 text-sm">Calendar</span>
           </h1>
           <p className="text-[11px] font-medium text-[#FB7170] truncate">
-            กำหนดการคอร์สเรียนและกิจกรรมทั้งหมด
+            กำหนดการคลาสเรียนและกิจกรรมทั้งหมด
           </p>
         </div>
       </div>
@@ -165,7 +165,7 @@ export default function EventsCalendarPage() {
                   {ev.published_date_text || new Date(ev.start_time).toLocaleDateString('th-TH')}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
-                  {ev.event_type === 'course' ? 'คอร์สเรียน' : 'กิจกรรม'}
+                  {ev.event_type === 'course' ? 'คลาสเรียน' : 'กิจกรรม'}
                 </span>
               </div>
               <h4 className="text-sm font-extrabold text-[#1E2538]">{ev.title}</h4>

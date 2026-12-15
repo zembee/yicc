@@ -7,9 +7,12 @@ import { Phone, Mail, MessageCircle } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#F6F4EF] text-[#161C2C] mt-auto select-none pt-2 pb-24 md:pb-10 px-4 sm:px-6">
+    <footer
+      data-ui-id="home-footer"
+      className="bg-[#F6F4EF] text-[#161C2C] mt-auto select-none pt-2 pb-24 md:pb-10 px-4 sm:px-6"
+    >
       <div className="max-w-4xl mx-auto">
-        <div className="bg-white rounded-[24px] p-5 sm:p-6 shadow-[0_6px_22px_rgba(13,19,33,0.05)] space-y-4">
+        <div className="bg-white rounded-[26px] p-5 sm:p-6 shadow-[0_8px_24px_rgba(13,19,33,0.05)] space-y-4">
           {/* Top Row: Brand Lockup & Compact Contact Action Pills */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <Link href="/" className="flex items-center gap-3 group">

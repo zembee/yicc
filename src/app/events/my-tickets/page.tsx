@@ -100,7 +100,7 @@ export default function MyTicketsPage() {
               <span className="font-light text-white/90 text-sm">My Tickets</span>
             </h1>
             <p className="text-[11px] font-medium text-[#FB7170] truncate">
-              บัตรเข้าร่วมกิจกรรมและคอร์สเรียนทั้งหมด
+              บัตรเข้าร่วมกิจกรรมและคลาสเรียนทั้งหมด
             </p>
           </div>
         </div>

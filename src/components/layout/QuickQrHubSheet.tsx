@@ -311,7 +311,7 @@ export const QuickQrHubSheet: React.FC<QuickQrHubSheetProps> = ({ isOpen, onClos
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#161C2C] group-hover:text-[#9A742B] transition-colors">
-                      คอร์สเรียน และกิจกรรม
+                      คลาสเรียน และกิจกรรม
                     </p>
                     <p className="text-xs text-slate-500 truncate">
                       {nextEvent ? `${nextEvent.published_date_text || 'เร็วๆ นี้'} • ${nextEvent.title}` : 'ดูกำหนดการทั้งหมด'}

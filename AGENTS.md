@@ -19,13 +19,20 @@
 | `home-hero-stage` | `src/components/home/HeroStage.view.tsx` | `src/app/page.tsx` |
 | `home-upcoming-schedule` | `src/components/home/UpcomingSchedule.view.tsx` | `src/app/page.tsx` |
 | `home-privileges-carousel` | `src/components/home/PrivilegesCarousel.view.tsx` | `src/app/page.tsx` |
+| `home-sponsor-deals` | `src/components/home/SponsorDeals.view.tsx` | `src/components/home/SponsorDeals.view.tsx` |
 | `home-feature-shortcuts` | `src/components/home/FeatureShortcuts.view.tsx` | `src/app/page.tsx` |
 | `home-yconnect-band` | `src/components/home/YConnectBand.view.tsx` | `src/app/page.tsx` |
+| `home-footer` | `src/components/layout/Footer.tsx` | `src/components/layout/Footer.tsx` |
+| `global-bottom-nav` | `src/components/layout/BottomNavigation.tsx` | `src/components/layout/BottomNavigation.tsx` |
 | `directory-list` | `src/app/directory/page.tsx` | `src/app/directory/page.tsx` |
 | `events-list` | `src/app/events/page.tsx` | `src/app/events/page.tsx` |
 | `news-feed` | `src/components/news/NewsFeed.view.tsx` | `src/app/news/page.tsx` |
 | `notifications-feed` | `src/app/notifications/page.tsx` | `src/app/notifications/page.tsx` |
+| `privileges-header` | `src/app/privileges/page.tsx` | `src/app/privileges/page.tsx` |
+| `privileges-sponsors` | `src/app/privileges/page.tsx` | `src/app/privileges/page.tsx` |
 | `privileges-hub` | `src/app/privileges/page.tsx` | `src/app/privileges/page.tsx` |
+| `sponsor-header` | `src/app/sponsors/[id]/page.tsx` | `src/app/sponsors/[id]/page.tsx` |
+| `sponsor-deals` | `src/app/sponsors/[id]/page.tsx` | `src/app/sponsors/[id]/page.tsx` |
 | `member-profile` | `src/app/profile/page.tsx` | `src/app/profile/page.tsx` |
 | `theme.css` | `src/app/globals.css` | Global Theme |
 

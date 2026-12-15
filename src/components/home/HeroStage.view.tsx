@@ -42,7 +42,7 @@ export function HeroStageView({
   return (
     <section
       data-ui-id="home-hero-stage"
-      className="relative overflow-hidden luxury-stage text-white pt-4 pb-5 px-4 sm:px-6 rounded-b-[28px] shadow-[0_14px_34px_rgba(9,13,24,0.28)]"
+      className="relative overflow-hidden luxury-stage text-white pt-4 pb-6 px-4 sm:px-6 rounded-b-[32px] shadow-[0_14px_34px_rgba(9,13,24,0.28)]"
     >
       <div className="relative z-10 max-w-4xl mx-auto space-y-4">
         {/* Top Utility Row */}
@@ -66,27 +66,27 @@ export function HeroStageView({
               type="button"
               onClick={onOpenSearch}
               aria-label="ค้นหาทั้งหมด"
-              className="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/15 backdrop-blur-sm flex items-center justify-center transition"
+              className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/15 backdrop-blur-sm flex items-center justify-center transition"
             >
-              <Search className="w-4 h-4 text-white" />
+              <Search className="w-[18px] h-[18px] text-white" />
             </button>
 
             {isAdmin && (
               <Link
                 href="/admin"
                 aria-label="แดชบอร์ดแอดมิน"
-                className="md:hidden w-9 h-9 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 backdrop-blur-sm flex items-center justify-center text-emerald-300 transition"
+                className="md:hidden w-10 h-10 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 backdrop-blur-sm flex items-center justify-center text-emerald-400 transition"
               >
-                <ShieldCheck className="w-4 h-4" />
+                <ShieldCheck className="w-[18px] h-[18px]" />
               </Link>
             )}
 
             <Link
               href="/notifications"
               aria-label="การแจ้งเตือน"
-              className="relative w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/15 backdrop-blur-sm flex items-center justify-center transition"
+              className="relative w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/15 backdrop-blur-sm flex items-center justify-center transition"
             >
-              <Bell className="w-4 h-4 text-white" />
+              <Bell className="w-[18px] h-[18px] text-white" />
               {unreadCount > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FB7170] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {unreadCount}
@@ -154,7 +154,7 @@ export function HeroStageView({
               src="/images/icons/points.webp?v=2"
               alt=""
               aria-hidden="true"
-              className="w-9 h-9 object-contain shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
+              className="w-11 h-11 object-contain shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
             />
             <div className="min-w-0">
               <p className="text-[11px] text-slate-300 font-medium leading-none">
@@ -172,14 +172,14 @@ export function HeroStageView({
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/privileges?tab=history"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/15 border border-white/20 text-xs font-bold text-white transition"
             >
-              <Ticket className="w-3.5 h-3.5 text-[#ECD28E]" />
+              <Ticket className="w-4 h-4 text-white" />
               <span>คูปอง</span>
             </Link>
             <Link
               href="/privileges"
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold transition"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold transition"
             >
               <span>แลกสิทธิ์</span>
               <ChevronRight className="w-3.5 h-3.5" />

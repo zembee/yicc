@@ -347,7 +347,7 @@ function EventsContent() {
           {/* Top Title & Calendar Button */}
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-xl sm:text-2xl tracking-tight text-white truncate">
-              <span className="font-extrabold">คอร์สเรียน</span>
+              <span className="font-extrabold">คลาสเรียน</span>
               <span className="font-light text-white/85">และกิจกรรม</span>
             </h1>
 
@@ -468,7 +468,7 @@ function EventsContent() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ค้นหาชื่อกิจกรรม คอร์สเรียน หรือสถานที่..."
+            placeholder="ค้นหาชื่อกิจกรรม คลาสเรียน หรือสถานที่..."
             className="w-full pl-10 pr-9 py-3 bg-white text-[#161C2C] rounded-2xl text-xs sm:text-sm font-medium placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#C5A059] shadow-[0_4px_18px_rgba(13,19,33,0.05)]"
           />
           {searchQuery && (
@@ -486,7 +486,7 @@ function EventsContent() {
         {!hasAnyResults && (
           <div className="py-14 text-center bg-white rounded-[24px] shadow-[0_6px_20px_rgba(13,19,33,0.05)] text-xs text-slate-500 space-y-2">
             <CalendarDays className="w-8 h-8 text-slate-300 mx-auto" />
-            <p>ไม่พบคอร์สเรียนหรือกิจกรรมที่ตรงกับคำค้นหา</p>
+            <p>ไม่พบคลาสเรียนหรือกิจกรรมที่ตรงกับคำค้นหา</p>
           </div>
         )}
 
@@ -496,7 +496,7 @@ function EventsContent() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-extrabold text-[#161C2C]">
-                  คอร์สที่กำลังเรียน
+                  คลาสที่กำลังเรียน
                 </h2>
                 <span className="w-5 h-5 rounded-full bg-[#12192B] text-[#ECD28E] text-[11px] font-extrabold flex items-center justify-center tabular-nums">
                   {enrolledCourses.length}
@@ -569,7 +569,7 @@ function EventsContent() {
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base sm:text-lg font-extrabold text-[#161C2C]">
-                คอร์สเรียนเปิดใหม่
+                คลาสเรียนเปิดใหม่
               </h2>
               <Link
                 href="/events/courses"

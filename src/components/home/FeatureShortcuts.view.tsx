@@ -1,49 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
 
-function News3DIcon({ className = 'w-14 h-14' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 72 72" fill="none" aria-hidden="true" className={className}>
-      <ellipse cx="38" cy="64" rx="22" ry="4" fill="#0D1321" fillOpacity="0.10" />
-      <rect
-        x="22"
-        y="10"
-        width="40"
-        height="48"
-        rx="8"
-        transform="rotate(5 22 10)"
-        fill="#E5DEC9"
-      />
-      <rect
-        x="12"
-        y="14"
-        width="44"
-        height="48"
-        rx="9"
-        fill="url(#newsPaperGrad)"
-        stroke="#E8E2D4"
-        strokeWidth="1"
-      />
-      <rect x="19" y="22" width="14" height="14" rx="3.5" fill="url(#newsGoldGrad)" />
-      <rect x="37" y="23" width="12" height="4" rx="2" fill="#12192B" />
-      <rect x="37" y="30" width="9" height="3.5" rx="1.75" fill="#94A3B8" />
-      <rect x="19" y="42" width="30" height="3.5" rx="1.75" fill="#CBD5E1" />
-      <rect x="19" y="49" width="24" height="3.5" rx="1.75" fill="#CBD5E1" />
-      <defs>
-        <linearGradient id="newsPaperGrad" x1="12" y1="14" x2="56" y2="62" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#F2EDE1" />
-        </linearGradient>
-        <linearGradient id="newsGoldGrad" x1="19" y1="22" x2="33" y2="36" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#ECD28E" />
-          <stop offset="0.55" stopColor="#C5A059" />
-          <stop offset="1" stopColor="#9A742B" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
 export function FeatureShortcutsView() {
   return (
     <section
@@ -57,7 +14,7 @@ export function FeatureShortcutsView() {
         >
           <div>
             <h3 className="text-sm sm:text-base font-extrabold text-[#161C2C] group-hover:text-[#9A742B] transition-colors">
-              คอร์สเรียน
+              คลาสเรียน
             </h3>
             <p className="text-[10px] sm:text-xs text-slate-500 leading-snug mt-0.5">
               ตารางเรียน
@@ -67,7 +24,7 @@ export function FeatureShortcutsView() {
           </div>
           <img
             src="/images/icons/courses.webp?v=2"
-            alt="คอร์สเรียน"
+            alt="คลาสเรียน"
             loading="lazy"
             className="w-14 h-14 sm:w-16 sm:h-16 object-contain self-end mt-2 group-hover:scale-105 transition-transform"
           />
@@ -109,8 +66,20 @@ export function FeatureShortcutsView() {
               จากโครงการ
             </p>
           </div>
-          <div className="self-end mt-2 group-hover:scale-105 transition-transform">
-            <News3DIcon className="w-14 h-14 sm:w-16 sm:h-16" />
+          <div
+            className="self-end mt-2 w-14 h-14 sm:w-16 sm:h-16 relative group-hover:scale-105 transition-transform"
+            aria-hidden="true"
+          >
+            <div className="absolute right-0 top-1 w-11 h-12 sm:w-12 sm:h-14 rounded-lg bg-[#EFE6D2] rotate-6 shadow-[0_6px_14px_rgba(13,19,33,0.12)]" />
+            <div className="absolute left-0 bottom-0 w-11 h-12 sm:w-12 sm:h-14 rounded-lg bg-white border border-[#E8E2D4] shadow-[0_6px_14px_rgba(13,19,33,0.14)] p-1.5 space-y-1">
+              <div className="flex gap-1">
+                <span className="w-3.5 h-3 rounded-sm bg-[#C5A059]" />
+                <span className="flex-1 h-1 mt-0.5 rounded bg-[#12192B]" />
+              </div>
+              <span className="block h-1 rounded bg-slate-300" />
+              <span className="block h-1 w-3/4 rounded bg-slate-300" />
+              <span className="block h-1 rounded bg-slate-200" />
+            </div>
           </div>
         </Link>
       </div>

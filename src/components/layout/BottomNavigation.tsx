@@ -24,7 +24,7 @@ const LEFT_ITEMS: NavItem[] = [
 ];
 
 const RIGHT_ITEMS: NavItem[] = [
-  { label: 'เครือข่ายธุรกิจ', href: '/directory', icon: Users },
+  { label: 'Y CONNECT', href: '/directory', icon: Users },
   { label: 'โปรไฟล์', href: '/profile', icon: User },
 ];
 
@@ -62,23 +62,23 @@ export const BottomNavigation: React.FC = () => {
           }
         }}
         className={`relative flex-1 flex flex-col items-center justify-center py-2.5 px-1 transition-all duration-200 ease-out active:scale-95 ${
-          isActive ? 'text-[#1E2538]' : 'text-slate-400 hover:text-[#1E2538]'
+          isActive ? 'text-[#161C2C]' : 'text-slate-400 hover:text-slate-700'
         }`}
       >
         <span
           aria-hidden="true"
-          className={`absolute top-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-b-full bg-[#C59B38] transition-all duration-200 ${
-            isActive ? 'w-7 opacity-100' : 'w-0 opacity-0'
+          className={`absolute top-0 left-1/2 -translate-x-1/2 h-[3px] rounded-b-full bg-[#C5A059] transition-all duration-200 ${
+            isActive ? 'w-8 opacity-100' : 'w-0 opacity-0'
           }`}
         />
         <Icon
-          className={`w-[20px] h-[20px] transition-colors duration-200 ${
-            isActive ? 'text-[#1E2538] stroke-[2.3]' : 'text-slate-400 stroke-[1.8]'
+          className={`w-[22px] h-[22px] transition-colors duration-200 ${
+            isActive ? 'text-[#161C2C] stroke-[2.2]' : 'text-slate-400 stroke-[1.7]'
           }`}
         />
         <span
-          className={`text-[10px] mt-1 tracking-tight leading-none transition-colors duration-200 ${
-            isActive ? 'text-[#1E2538] font-bold' : 'text-slate-400 font-medium'
+          className={`text-[10px] mt-1 tracking-tight leading-none whitespace-nowrap transition-colors duration-200 ${
+            isActive ? 'text-[#161C2C] font-extrabold' : 'text-slate-400 font-semibold'
           }`}
         >
           {item.label}
@@ -91,7 +91,8 @@ export const BottomNavigation: React.FC = () => {
     <>
       <nav
         aria-label="เมนูหลัก"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FDFCF9]/95 backdrop-blur-md border-t border-[#E6E0D4] pb-safe shadow-[0_-8px_28px_rgba(11,16,29,0.09)]"
+        data-ui-id="global-bottom-nav"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E8E2D4] pb-safe shadow-[0_-6px_20px_rgba(13,19,33,0.05)]"
       >
         <div className="max-w-md mx-auto flex items-end justify-between px-1.5">
           {LEFT_ITEMS.map(renderTab)}
@@ -107,22 +108,18 @@ export const BottomNavigation: React.FC = () => {
               }}
               aria-label="เปิด Quick QR และ Hub"
               aria-expanded={isQrSheetOpen}
-              className="flex flex-col items-center group -mt-6 active:scale-95 transition-transform"
+              className="flex flex-col items-center group -mt-7 active:scale-95 transition-transform"
             >
               <span
-                className={`w-[56px] h-[56px] rounded-full flex items-center justify-center border-[3.5px] border-[#FDFCF9] transition-all duration-200 luxury-gold-btn ${
+                className={`w-[60px] h-[60px] rounded-full flex items-center justify-center ring-4 ring-white shadow-[0_10px_24px_rgba(159,122,48,0.4)] transition-all duration-200 luxury-gold-btn ${
                   isQrSheetOpen
-                    ? 'ring-2 ring-[#0D1321] scale-105'
-                    : 'ring-1 ring-[#C5A059]/35'
+                    ? 'ring-[#0D1321] scale-105'
+                    : ''
                 }`}
               >
-                <QrCode className="w-6 h-6 stroke-[2.1]" />
+                <QrCode className="w-6 h-6 stroke-[2.2]" />
               </span>
-              <span
-                className={`text-[10px] mt-1 tracking-tight leading-none font-bold transition-colors ${
-                  isQrSheetOpen ? 'text-[#1E2538]' : 'text-[#9A742B]'
-                }`}
-              >
+              <span className="text-[10px] mt-1 text-[#9A742B] font-extrabold tracking-tight leading-none whitespace-nowrap">
                 QR และคูปอง
               </span>
             </button>

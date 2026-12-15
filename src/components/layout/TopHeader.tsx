@@ -28,7 +28,7 @@ export const TopHeader: React.FC = () => {
     { label: 'หน้าแรก', href: '/' },
     { label: 'สิทธิพิเศษ', href: '/privileges' },
     { label: 'เครือข่ายธุรกิจ', href: '/directory' },
-    { label: 'คอร์สเรียนและกิจกรรม', href: '/events' },
+    { label: 'คลาสเรียนและกิจกรรม', href: '/events' },
     { label: 'โปรไฟล์', href: '/profile' },
   ];
 

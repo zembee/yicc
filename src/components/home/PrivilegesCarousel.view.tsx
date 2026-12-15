@@ -72,7 +72,7 @@ export function PrivilegesCarouselView({
           <Link
             key={priv.id}
             href={`/privileges/${priv.id}`}
-            className="relative w-[268px] sm:w-[290px] h-[252px] sm:h-[268px] snap-start rounded-[24px] overflow-hidden bg-[#0D1321] shadow-[0_8px_22px_rgba(13,19,33,0.12)] transition shrink-0 group block"
+            className="relative w-[282px] sm:w-[300px] h-[252px] sm:h-[268px] snap-start rounded-[24px] overflow-hidden bg-[#0D1321] shadow-[0_8px_22px_rgba(13,19,33,0.12)] transition shrink-0 group block"
           >
             <img
               src={priv.image_url}
@@ -84,7 +84,7 @@ export function PrivilegesCarouselView({
 
             <div className="relative z-10 h-full p-4 flex flex-col justify-between text-white">
               <div className="flex items-center justify-between gap-2">
-                <span className="px-2.5 py-1 rounded-full bg-[#0D1321]/75 backdrop-blur-md text-[10px] font-bold text-[#ECD28E] uppercase tracking-wide">
+                <span className="px-2.5 py-1 rounded-full bg-[#0D1321]/75 backdrop-blur-md text-[10px] font-bold text-white uppercase tracking-wide">
                   {priv.category}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-[#0D1321]/70 backdrop-blur-md border border-[#DFC27D]/40 text-[#F5E6BE] text-[10px] font-extrabold">
@@ -94,7 +94,7 @@ export function PrivilegesCarouselView({
 
               <div className="space-y-3">
                 <div className="space-y-0.5">
-                  <p className="text-base font-extrabold text-white truncate drop-shadow-sm">
+                  <p className="text-lg font-extrabold text-white truncate drop-shadow-sm">
                     {priv.merchant}
                   </p>
                   <p className="text-xs text-slate-200/90 line-clamp-1 leading-snug">
@@ -102,9 +102,9 @@ export function PrivilegesCarouselView({
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-2.5 border-t border-white/15">
+                <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-white tabular-nums">
-                    <Coins className="w-4 h-4 text-[#DFC27D]" />
+                    <Coins className="w-4 h-4 text-[#ECD28E]" />
                     {priv.points_required}
                   </span>
                   <span className="px-4 py-1.5 rounded-xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold">
@@ -122,8 +122,8 @@ export function PrivilegesCarouselView({
           {privileges.map((priv, idx) => (
             <span
               key={priv.id}
-              className={`h-1 rounded-full transition-all ${
-                idx === activeIndex ? 'w-5 bg-[#B18A3B]' : 'w-1.5 bg-[#D8D1C5]'
+              className={`h-1.5 rounded-full transition-all ${
+                idx === activeIndex ? 'w-5 bg-[#C5A059]' : 'w-1.5 bg-slate-300'
               }`}
             />
           ))}

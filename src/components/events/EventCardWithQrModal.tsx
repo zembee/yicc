@@ -179,7 +179,7 @@ export const EventCardWithQrModal: React.FC<Props> = ({ event }) => {
           </span>
         ) : (
           <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#0D1321]/75 backdrop-blur-md text-white">
-            {event.event_type === 'course' ? 'คอร์สเรียน' : 'กิจกรรมทั่วไป'}
+            {event.event_type === 'course' ? 'คลาสเรียน' : 'กิจกรรมทั่วไป'}
           </span>
         )}
 

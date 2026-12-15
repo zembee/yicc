@@ -156,7 +156,7 @@ export const CourseSalesView: React.FC<CourseSalesViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#090D18]/60 hover:bg-[#090D18]/80 border border-white/15 text-xs font-bold text-white backdrop-blur-md transition"
             >
               <ChevronLeft className="w-4 h-4 text-[#ECD28E]" />
-              <span>{isCourse ? 'คอร์สเรียน' : 'กิจกรรม'}</span>
+              <span>{isCourse ? 'คลาสเรียน' : 'กิจกรรม'}</span>
             </Link>
 
             <button
@@ -179,7 +179,7 @@ export const CourseSalesView: React.FC<CourseSalesViewProps> = ({
                 เปิดรับสมัคร
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-[#C5A059]/40 text-[#ECD28E] text-[10px] font-bold">
-                {isCourse ? `คอร์สเรียน · ${totalSessions} ครั้ง` : 'กิจกรรมเครือข่าย'}
+                {isCourse ? `คลาสเรียน · ${totalSessions} ครั้ง` : 'กิจกรรมเครือข่าย'}
               </span>
               <span className="px-2.5 py-0.5 rounded-full luxury-gold-btn !text-[#12192B] text-[10px] font-extrabold tabular-nums">
                 +{displayPoints} Pts

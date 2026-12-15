@@ -17,6 +17,7 @@ import {
   UpcomingScheduleView,
 } from '@/components/home/UpcomingSchedule.view';
 import { PrivilegesCarouselView } from '@/components/home/PrivilegesCarousel.view';
+import { SponsorDealsView } from '@/components/home/SponsorDeals.view';
 import { FeatureShortcutsView } from '@/components/home/FeatureShortcuts.view';
 import { YConnectBandView } from '@/components/home/YConnectBand.view';
 import {
@@ -149,7 +150,7 @@ export default function HomePage() {
             items.push({
               id: `ses-${nextSes.id}`,
               href: `/events/${ev.id}`,
-              badgeLabel: 'คอร์สเรียน',
+              badgeLabel: 'คลาสเรียน',
               countdownText: label,
               title: nextSes.title,
               timeAndLocation: `${nextSes.time_text} · ${formatShortLocation(nextSes.location_name)}`,
@@ -177,7 +178,7 @@ export default function HomePage() {
       items.push({
         id: `ev-${ev.id}`,
         href: `/events/${ev.id}`,
-        badgeLabel: ev.event_type === 'course' ? 'คอร์สเรียน' : 'กิจกรรม',
+        badgeLabel: ev.event_type === 'course' ? 'คลาสเรียน' : 'กิจกรรม',
         countdownText: label,
         title: ev.title,
         timeAndLocation: `${timeRange} · ${formatShortLocation(ev.location_name)}`,
@@ -290,7 +291,10 @@ export default function HomePage() {
         onScroll={handlePrivScroll}
       />
 
-      {/* ================= 4. THREE FEATURE SHORTCUT CARDS (คอร์สเรียน | กิจกรรม | ข่าวสาร) ================= */}
+      {/* ================= 3.5 SPONSOR DEALS ================= */}
+      <SponsorDealsView />
+
+      {/* ================= 4. THREE FEATURE SHORTCUT CARDS (คลาสเรียน | กิจกรรม | ข่าวสาร) ================= */}
       <FeatureShortcutsView />
 
       {/* ================= 5. Y CONNECT DARK OBSIDIAN BAND (8 INDUSTRY TILES) ================= */}

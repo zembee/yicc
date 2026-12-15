@@ -54,7 +54,7 @@ export default function AllActivitiesPage() {
             <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/events"
-                aria-label="กลับไปหน้าคอร์สเรียนและกิจกรรม"
+                aria-label="กลับไปหน้าคลาสเรียนและกิจกรรม"
                 className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 border border-white/12 flex items-center justify-center text-white shrink-0 transition"
               >
                 <ChevronLeft className="w-4 h-4 text-[#ECD28E]" />

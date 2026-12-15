@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26324F"/><stop offset="1" stop-color="#0E1424"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151D31"/><stop offset="1" stop-color="#080C16"/></linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3A4766"/><stop offset="1" stop-color="#1B243A"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1DCA4"/><stop offset=".5" stop-color="#C9A55E"/><stop offset="1" stop-color="#8F6E2E"/></linearGradient>
+    <linearGradient id="goldDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9853F"/><stop offset="1" stop-color="#6E5220"/></linearGradient>
+    <radialGradient id="shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="132" cy="220" rx="98" ry="16" fill="url(#shadow)"/>
+  <!-- handle -->
+  <path d="M100 78 V60 a12 12 0 0 1 12 -12 h40 a12 12 0 0 1 12 12 V78" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M50 80 H186 L216 66 H80 Z" fill="url(#top)"/>
+  <!-- side face -->
+  <path d="M180 80 L216 66 V186 a8 8 0 0 1 -5 7 L180 206 Z" fill="url(#side)"/>
+  <!-- front face -->
+  <rect x="40" y="80" width="148" height="126" rx="10" fill="url(#front)"/>
+  <path d="M56 81 H176" stroke="#4A5677" stroke-width="2" opacity=".6"/>
+  <!-- latch band -->
+  <rect x="40" y="104" width="152" height="6" fill="#0A0F1B" opacity=".6"/>
+  <!-- gold cross with depth -->
+  <path d="M102 118 h32 v24 h24 v32 h-24 v24 h-32 v-24 h-24 v-32 h24 Z" transform="translate(3 3)" fill="url(#goldDark)"/>
+  <path d="M102 118 h32 v24 h24 v32 h-24 v24 h-32 v-24 h-24 v-32 h24 Z" fill="url(#gold)"/>
+  <path d="M104 120 h28" stroke="#FFF4D6" stroke-width="2" opacity=".6"/>
+</svg>

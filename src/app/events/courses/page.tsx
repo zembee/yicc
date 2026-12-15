@@ -47,14 +47,14 @@ export default function AllCoursesPage() {
             <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/events"
-                aria-label="กลับไปหน้าคอร์สเรียนและกิจกรรม"
+                aria-label="กลับไปหน้าคลาสเรียนและกิจกรรม"
                 className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 border border-white/12 flex items-center justify-center text-white shrink-0 transition"
               >
                 <ChevronLeft className="w-4 h-4 text-[#ECD28E]" />
               </Link>
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl font-extrabold text-white truncate">
-                  คอร์สเรียนเปิดใหม่ทั้งหมด
+                  คลาสเรียนเปิดใหม่ทั้งหมด
                 </h1>
                 <p className="text-[11px] text-slate-300 tabular-nums">
                   {openCourses.length} หลักสูตรที่เปิดรับสมัคร
@@ -69,7 +69,7 @@ export default function AllCoursesPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ค้นหาคอร์สเรียน..."
+              placeholder="ค้นหาคลาสเรียน..."
               className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-slate-300/70 focus:outline-none focus:border-[#ECD28E]/60 transition"
             />
             {searchQuery && (
@@ -89,7 +89,7 @@ export default function AllCoursesPage() {
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-5">
         {openCourses.length === 0 ? (
           <div className="bg-white rounded-[22px] p-8 text-center shadow-[0_8px_24px_rgba(13,19,33,0.06)] space-y-2">
-            <p className="text-sm font-extrabold text-[#161C2C]">ไม่พบคอร์สเรียนที่ตรงกับการค้นหา</p>
+            <p className="text-sm font-extrabold text-[#161C2C]">ไม่พบคลาสเรียนที่ตรงกับการค้นหา</p>
             <p className="text-xs text-slate-500">ลองเปลี่ยนคำค้นหาหรือกลับมาดูภายหลัง</p>
           </div>
         ) : (
