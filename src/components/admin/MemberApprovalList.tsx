@@ -61,10 +61,13 @@ interface MemberApplication extends UserProfile {
   created_at?: string;
 }
 
+// Last loaded list, kept across tab switches so the list shows instantly and refreshes in the background.
+let cachedApplications: MemberApplication[] | null = null;
+
 export const MemberApprovalList: React.FC = () => {
-  const [applications, setApplications] = useState<MemberApplication[]>([]);
+  const [applications, setApplications] = useState<MemberApplication[]>(() => cachedApplications || []);
   const [filter, setFilter] = useState<FilterMode>('PENDING');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isClearingPending, setIsClearingPending] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [supabaseReachable, setSupabaseReachable] = useState<boolean | null>(null);
@@ -78,26 +81,32 @@ export const MemberApprovalList: React.FC = () => {
     try {
       const mergedMap = new Map<string, MemberApplication>();
 
-      // 1. Load from server API (shared across all browsers/devices)
-      try {
-        const res = await fetch('/api/members/applications', { cache: 'no-store' });
-        if (res.ok) {
-          const json = (await res.json()) as {
-            applications?: MemberApplication[];
-            supabaseReachable?: boolean;
-          };
-          if (typeof json.supabaseReachable === 'boolean') {
-            setSupabaseReachable(json.supabaseReachable);
-          }
-          if (Array.isArray(json.applications)) {
-            json.applications.forEach((item) => {
-              if (item.line_user_id) {
-                mergedMap.set(item.line_user_id, item);
-              }
-            });
-          }
+      // Fetch the three sources in parallel (they used to run one after another).
+      const [appsJson, profilesResult, rolesJson] = await Promise.all([
+        fetch('/api/members/applications', { cache: 'no-store' })
+          .then((res) => (res.ok ? res.json() : null))
+          .catch(() => null) as Promise<{ applications?: MemberApplication[]; supabaseReachable?: boolean } | null>,
+        Promise.resolve(
+          supabase.from('profiles').select('*').order('updated_at', { ascending: false }).limit(500)
+        ).catch(() => ({ data: null, error: true })),
+        fetch('/api/members/roles', { cache: 'no-store' })
+          .then((res) => (res.ok ? res.json() : null))
+          .catch(() => null) as Promise<{ roles?: MemberRoleRecord[] } | null>,
+      ]);
+
+      // 1. Server applications (shared across all browsers/devices)
+      if (appsJson) {
+        if (typeof appsJson.supabaseReachable === 'boolean') {
+          setSupabaseReachable(appsJson.supabaseReachable);
         }
-      } catch {}
+        if (Array.isArray(appsJson.applications)) {
+          appsJson.applications.forEach((item) => {
+            if (item.line_user_id) {
+              mergedMap.set(item.line_user_id, item);
+            }
+          });
+        }
+      }
 
       // 2. Load local applications (fallback / offline mode)
       if (typeof window !== 'undefined') {
@@ -114,13 +123,9 @@ export const MemberApprovalList: React.FC = () => {
         } catch {}
       }
 
-      // 3. Load from Supabase profiles (if reachable)
+      // 3. Supabase profiles (if reachable)
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .order('updated_at', { ascending: false })
-          .limit(500);
+        const { data, error } = profilesResult as { data: any[] | null; error: unknown };
 
         if (!error && Array.isArray(data)) {
           data
@@ -184,14 +189,7 @@ export const MemberApprovalList: React.FC = () => {
       });
 
       // 5. Apply roles assigned by Super Admin
-      let roleRecords: MemberRoleRecord[] = [];
-      try {
-        const res = await fetch('/api/members/roles', { cache: 'no-store' });
-        if (res.ok) {
-          const json = (await res.json()) as { roles?: MemberRoleRecord[] };
-          if (Array.isArray(json.roles)) roleRecords = json.roles;
-        }
-      } catch {}
+      const roleRecords: MemberRoleRecord[] = Array.isArray(rolesJson?.roles) ? rolesJson!.roles! : [];
 
       const merged = Array.from(mergedMap.values()).map((app) => {
         if (app.role === 'PENDING' || app.approval_status === 'REJECTED') return app;
@@ -209,6 +207,7 @@ export const MemberApprovalList: React.FC = () => {
         return record ? { ...app, role: record.role } : app;
       });
 
+      cachedApplications = merged;
       setApplications(merged);
     } finally {
       setIsLoading(false);
@@ -516,7 +515,13 @@ export const MemberApprovalList: React.FC = () => {
         </div>
       )}
 
-      {filteredApps.length === 0 ? (
+      {isLoading && applications.length === 0 ? (
+        <div className="space-y-2.5" aria-busy="true" aria-label="กำลังโหลดรายชื่อสมาชิก">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[72px] rounded-xl skeleton-shimmer" />
+          ))}
+        </div>
+      ) : filteredApps.length === 0 ? (
         <div className="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
           ไม่มีรายการคำขอสมัครสมาชิกในหมวดนี้
         </div>

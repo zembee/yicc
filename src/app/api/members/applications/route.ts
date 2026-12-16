@@ -62,6 +62,13 @@ export async function GET(req: NextRequest) {
     if (!isAdmin && (!lineUserId || session?.lineUserId !== lineUserId)) {
       return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบเท่านั้น' }, { status: session ? 403 : 401 });
     }
+    const sb = getSupabaseServerClient();
+    // Start the profiles query alongside the store reads instead of after them.
+    const profilesPromise = sb
+      ? lineUserId
+        ? sb.from('profiles').select('*').eq('line_user_id', lineUserId).maybeSingle()
+        : sb.from('profiles').select('*').order('updated_at', { ascending: false }).limit(100)
+      : null;
     const [localApps, meta] = await Promise.all([
       loadStore<StoredMemberApplication>('member_applications'),
       getMeta<ApplicationsMeta>('member-applications-meta', {}, META_FILE),
@@ -73,18 +80,9 @@ export async function GET(req: NextRequest) {
     });
 
     let supabaseReachable = false;
-    const sb = getSupabaseServerClient();
-    if (sb) {
+    if (sb && profilesPromise) {
       try {
-        const query = sb
-          .from('profiles')
-          .select('*')
-          .order('updated_at', { ascending: false })
-          .limit(100);
-
-        const { data, error } = lineUserId
-          ? await sb.from('profiles').select('*').eq('line_user_id', lineUserId).maybeSingle()
-          : await query;
+        const { data, error } = await profilesPromise;
 
         if (!error) {
           supabaseReachable = true;

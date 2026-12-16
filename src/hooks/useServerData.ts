@@ -7,9 +7,13 @@ import { fetchCollection, CollectionName } from '@/lib/collectionsClient';
 // Shared loaders for server-backed data. Each hook starts empty with `loading: true`
 // and fills from the API; callers render a loading/empty state instead of mock data.
 
+// In-memory cache shared by every page in this tab: a page visited before renders its last
+// data immediately (no empty flash on navigation) and refreshes in the background.
+const cache = new Map<string, unknown[]>();
+
 function useApiList<T>(url: string, key: string): { data: T[]; loading: boolean } {
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<T[]>(() => (cache.get(url) as T[]) || []);
+  const [loading, setLoading] = useState(() => !cache.has(url));
   useEffect(() => {
     let cancelled = false;
     fetch(url, { cache: 'no-store' })
@@ -17,7 +21,10 @@ function useApiList<T>(url: string, key: string): { data: T[]; loading: boolean 
       .then((json) => {
         if (cancelled) return;
         const list = json?.[key];
-        if (Array.isArray(list)) setData(list as T[]);
+        if (Array.isArray(list)) {
+          cache.set(url, list);
+          setData(list as T[]);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -31,19 +38,23 @@ function useApiList<T>(url: string, key: string): { data: T[]; loading: boolean 
 }
 
 function useCollection<T>(name: CollectionName): { data: T[]; loading: boolean } {
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `collection:${name}`;
+  const [data, setData] = useState<T[]>(() => (cache.get(cacheKey) as T[]) || []);
+  const [loading, setLoading] = useState(() => !cache.has(cacheKey));
   useEffect(() => {
     let cancelled = false;
     fetchCollection<T>(name).then((items) => {
       if (cancelled) return;
-      if (items) setData(items);
+      if (items) {
+        cache.set(cacheKey, items);
+        setData(items);
+      }
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [name]);
+  }, [name, cacheKey]);
   return { data, loading };
 }
 
