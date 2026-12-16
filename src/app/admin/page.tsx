@@ -338,7 +338,9 @@ export default function AdminPage() {
         </div>
       </section>
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-4">
+      {/* No z-index here: it would create a stacking context and trap the managers' fixed
+          modals (z-50) underneath the sticky header (z-30). */}
+      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-4">
         {/* The API trusts only the server session: warn before actions silently fail. */}
         {serverAdminSession === false && (
           <div className={`${CARD} p-3.5 flex items-start gap-2.5 bg-amber-50`}>
