@@ -3,9 +3,10 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { mockEvents, mockHouses, mockMissions } from '@/lib/mockData';
+import { mockHouses } from '@/lib/mockData';
+import { useActiveMissions, useEvents, useHouses } from '@/hooks/useServerData';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { EventItem } from '@/types';
+import { EventItem, House } from '@/types';
 import { EventsPageSkeleton } from '@/components/ui/PageSkeletons';
 import { getCourseSummary, readCourseSessionCheckins } from '@/lib/courseUtils';
 import {
@@ -158,7 +159,9 @@ function EventsContent() {
   const { profile } = useLiffAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [allEvents, setAllEvents] = useState<EventItem[]>(mockEvents);
+  const { events: allEvents } = useEvents();
+  const { missions: activeMissions } = useActiveMissions();
+  const { houses } = useHouses();
   const [registeredEventIds, setRegisteredEventIds] = useState<string[]>([]);
   const [sessionCheckins, setSessionCheckins] = useState<Record<string, boolean>>({});
   const [missionRecords, setMissionRecords] = useState<Record<string, MissionSubmissionRecord>>({});
@@ -175,15 +178,11 @@ function EventsContent() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        const custom: EventItem[] = JSON.parse(localStorage.getItem('yfti_custom_events') || '[]');
-        if (Array.isArray(custom) && custom.length > 0) {
-          setAllEvents([...custom, ...mockEvents]);
-        }
         const regs = JSON.parse(localStorage.getItem('yfti_event_registrations') || '[]');
         if (Array.isArray(regs)) {
           setRegisteredEventIds(
             regs
-              .filter((r: any) => r.status === 'APPROVED')
+              .filter((r: any) => r.status === 'APPROVED' || r.status === 'PENDING')
               .map((r: any) => String(r.eventId))
           );
         }
@@ -222,7 +221,7 @@ function EventsContent() {
       .filter(
         (ev) =>
           ev.event_type === 'course' &&
-          (Boolean(ev.isRegisteredForEvent) || registeredEventIds.includes(String(ev.id))) &&
+          registeredEventIds.includes(String(ev.id)) &&
           matchesQuery(ev)
       )
       .map((course) => ({
@@ -238,7 +237,6 @@ function EventsContent() {
       (ev) =>
         ev.event_type === 'course' &&
         ev.status === 'UPCOMING' &&
-        !ev.isRegisteredForEvent &&
         !registeredEventIds.includes(String(ev.id)) &&
         matchesQuery(ev)
     );
@@ -251,7 +249,7 @@ function EventsContent() {
       (ev) =>
         ev.event_type !== 'course' &&
         ev.status === 'UPCOMING' &&
-        (Boolean(ev.isRegisteredForEvent) || registeredEventIds.includes(String(ev.id))) &&
+        registeredEventIds.includes(String(ev.id)) &&
         matchesQuery(ev)
     );
     const fallback =
@@ -272,8 +270,8 @@ function EventsContent() {
     return [...list].sort((a, b) => {
       if (a.status === 'UPCOMING' && b.status !== 'UPCOMING') return -1;
       if (a.status !== 'UPCOMING' && b.status === 'UPCOMING') return 1;
-      const aUnreg = !a.isRegisteredForEvent && !registeredEventIds.includes(String(a.id));
-      const bUnreg = !b.isRegisteredForEvent && !registeredEventIds.includes(String(b.id));
+      const aUnreg = !registeredEventIds.includes(String(a.id));
+      const bUnreg = !registeredEventIds.includes(String(b.id));
       if (aUnreg && !bUnreg) return -1;
       if (!aUnreg && bUnreg) return 1;
       return 0;
@@ -295,7 +293,7 @@ function EventsContent() {
       totalMissions += item.summary.totalMissions;
     }
 
-    for (const m of mockMissions) {
+    for (const m of activeMissions) {
       totalMissions += 1;
       const st = missionRecords[m.id]?.status || m.status || 'NOT_STARTED';
       if (st === 'APPROVED' || st === 'PENDING') doneMissions += 1;
@@ -307,12 +305,12 @@ function EventsContent() {
       doneMissions: doneMissions || 3,
       totalMissions: totalMissions || 8,
     };
-  }, [enrolledCourses, missionRecords]);
+  }, [enrolledCourses, missionRecords, activeMissions]);
 
   // House Leaderboard Calculation
   const sortedHouses = useMemo(
-    () => [...mockHouses].sort((a, b) => b.total_points - a.total_points),
-    []
+    () => [...houses].sort((a, b) => b.total_points - a.total_points),
+    [houses]
   );
 
   const normalizedHouseId = (profile?.house_id || profile?.house?.id || 'the_sun').replace(
@@ -322,7 +320,16 @@ function EventsContent() {
   const myHouseIndex = sortedHouses.findIndex(
     (h) => h.id.toLowerCase() === normalizedHouseId.toLowerCase()
   );
-  const myHouse = myHouseIndex >= 0 ? sortedHouses[myHouseIndex] : sortedHouses[0];
+  const fallbackHouse = mockHouses.find(
+    (h) => h.id.toLowerCase() === normalizedHouseId.toLowerCase()
+  );
+  const myHouse: House =
+    (myHouseIndex >= 0 ? sortedHouses[myHouseIndex] : sortedHouses[0]) ?? {
+      id: normalizedHouseId,
+      name: fallbackHouse?.name || 'YFTI 11',
+      color_hex: fallbackHouse?.color_hex || '#C5A059',
+      total_points: 0,
+    };
   const myHouseRank = myHouseIndex >= 0 ? myHouseIndex + 1 : 2;
   const points = profile?.points_balance ?? 360;
 
@@ -774,7 +781,6 @@ function EventsContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
               {visibleActivities.map((ev) => {
                 const isRegistered =
-                  Boolean(ev.isRegisteredForEvent) ||
                   Boolean(ev.isCheckedIn) ||
                   registeredEventIds.includes(String(ev.id));
 

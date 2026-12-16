@@ -4,8 +4,7 @@ import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { mockPrivileges } from '@/lib/mockData';
-import { PrivilegeCategory } from '@/types';
+import { PrivilegeCategory, PrivilegeItem } from '@/types';
 import { ActivePrivilegeModal, ActivePrivilegeData } from '@/components/privileges/ActivePrivilegeModal';
 import { SPONSOR_BRANDS } from '@/components/privileges/sponsorCatalog';
 import { PrivilegesPageSkeleton } from '@/components/ui/PageSkeletons';
@@ -63,7 +62,7 @@ function PrivilegesContent() {
   const [isBenefitsModalOpen, setIsBenefitsModalOpen] = useState(false);
   const [history, setHistory] = useState<RedemptionRecord[]>([]);
   const [selectedActivePrivilege, setSelectedActivePrivilege] = useState<ActivePrivilegeData | null>(null);
-  const [privileges, setPrivileges] = useState(mockPrivileges);
+  const [privileges, setPrivileges] = useState<PrivilegeItem[]>([]);
 
   useEffect(() => {
     setMounted(true);

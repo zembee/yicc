@@ -7,8 +7,9 @@ const STORE_FILE = 'events.json';
 
 async function loadEvents(): Promise<EventItem[]> {
   const stored = await readCloudJsonStore<EventItem[] | null>(STORE_FILE, null);
-  if (Array.isArray(stored)) return stored;
-  return [...mockEvents];
+  const list = Array.isArray(stored) ? stored : [...mockEvents];
+  // Registration is per-user (see /api/collections/event-registrations), never part of the shared event.
+  return list.map(({ isRegisteredForEvent: _r, ...e }) => e as EventItem);
 }
 
 export async function GET(req: NextRequest) {

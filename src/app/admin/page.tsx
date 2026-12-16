@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { mockEvents, mockPrivileges, yftiParticipants } from '@/lib/mockData';
+import { yftiParticipants } from '@/lib/mockData';
+import { fetchCollection } from '@/lib/collectionsClient';
+import { updateRegistrationStatusOnServer } from '@/lib/userDataSync';
 import { QrScannerModal } from '@/components/admin/QrScannerModal';
 import { MissionReviewList } from '@/components/admin/MissionReviewList';
 import { MissionManager } from '@/components/admin/MissionManager';
@@ -55,16 +57,14 @@ export default function AdminPage() {
   const [previewSlipUrl, setPreviewSlipUrl] = useState<string | null>(null);
 
   const [pendingMembersCount, setPendingMembersCount] = useState(0);
-  const [eventsCount, setEventsCount] = useState(mockEvents.length);
-  const [privilegesCount, setPrivilegesCount] = useState(mockPrivileges.length);
+  const [eventsCount, setEventsCount] = useState(0);
+  const [privilegesCount, setPrivilegesCount] = useState(0);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = JSON.parse(localStorage.getItem('yfti_event_registrations') || '[]');
-        if (Array.isArray(saved)) setRegistrations(saved);
-      } catch {}
-    }
+    let cancelled = false;
+    fetchCollection<EventRegistrationRecord>('event-registrations').then((items) => {
+      if (!cancelled && items) setRegistrations(items);
+    });
 
     fetch('/api/members/applications', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
@@ -99,16 +99,15 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleUpdateRegStatus = (regId: string, status: 'APPROVED' | 'REJECTED') => {
-    setRegistrations((prev) => {
-      const next = prev.map((r) => (r.id === regId ? { ...r, status } : r));
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('yfti_event_registrations', JSON.stringify(next));
-      }
-      return next;
-    });
+    setRegistrations((prev) => prev.map((r) => (r.id === regId ? { ...r, status } : r)));
+    updateRegistrationStatusOnServer(regId, status);
   };
 
   const isAdmin = profile?.role === 'SUPER_ADMIN' || profile?.role === 'HOUSE_ADMIN';

@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { mockNotifications } from '@/lib/mockData';
+import { fetchCollection } from '@/lib/collectionsClient';
 import { NotificationItem } from '@/types';
 import {
   ArrowLeft,
@@ -20,28 +20,38 @@ type FilterTab = 'all' | 'chat' | 'general';
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const [items, setItems] = useState<NotificationItem[]>(mockNotifications);
+  const [items, setItems] = useState<NotificationItem[]>([]);
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    let cancelled = false;
+    fetchCollection<NotificationItem>('notifications').then((list) => {
+      if (cancelled || !list) return;
+      // Read state is per-device; ignore any server-side is_read flag.
+      let readIds: string[] = [];
       try {
-        const readIds: string[] = JSON.parse(localStorage.getItem('yfti_notifications_read') || '[]');
-        if (Array.isArray(readIds) && readIds.length > 0) {
-          setItems(
-            mockNotifications.map((item) =>
-              readIds.includes(item.id) ? { ...item, is_read: true } : item
-            )
-          );
-        }
+        const parsed = JSON.parse(localStorage.getItem('yfti_notifications_read') || '[]');
+        if (Array.isArray(parsed)) readIds = parsed;
       } catch {}
-    }
+      setItems(list.map((item) => ({ ...item, is_read: readIds.includes(item.id) })));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const persistReadIds = (nextItems: NotificationItem[]) => {
     if (typeof window !== 'undefined') {
+      let prevIds: string[] = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem('yfti_notifications_read') || '[]');
+        if (Array.isArray(parsed)) prevIds = parsed;
+      } catch {}
       const readIds = nextItems.filter((i) => i.is_read).map((i) => i.id);
-      localStorage.setItem('yfti_notifications_read', JSON.stringify(readIds));
+      localStorage.setItem(
+        'yfti_notifications_read',
+        JSON.stringify(Array.from(new Set([...prevIds, ...readIds])))
+      );
     }
   };
 

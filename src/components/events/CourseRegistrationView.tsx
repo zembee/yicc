@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { EventItem, UserProfile } from '@/types';
 import { mockHouses, yftiParticipants } from '@/lib/mockData';
 import BankTransferPaymentBox from './BankTransferPaymentBox';
+import { saveRegistrationToServer } from '@/lib/userDataSync';
 import {
   ChevronLeft,
   Info,
@@ -146,6 +147,7 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
 
     const newReg = {
       id: `reg-${Date.now()}`,
+      profileId: profile?.id,
       eventId: course.id,
       eventTitle: course.title,
       applicantName: fullName.trim(),
@@ -171,16 +173,23 @@ export const CourseRegistrationView: React.FC<CourseRegistrationViewProps> = ({
       createdAt: new Date().toLocaleString('th-TH'),
     };
 
+    let replacedIds: string[] = [];
     if (typeof window !== 'undefined') {
       try {
         const existing = JSON.parse(localStorage.getItem('yfti_event_registrations') || '[]');
         const filtered = Array.isArray(existing)
           ? existing.filter((r: any) => String(r.eventId) !== String(course.id))
           : [];
+        replacedIds = Array.isArray(existing)
+          ? existing
+              .filter((r: any) => r && r.id && String(r.eventId) === String(course.id))
+              .map((r: any) => String(r.id))
+          : [];
         filtered.unshift(newReg);
         localStorage.setItem('yfti_event_registrations', JSON.stringify(filtered));
       } catch {}
     }
+    saveRegistrationToServer(newReg, replacedIds);
 
     onSubmitSuccess(
       finalStatus,

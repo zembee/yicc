@@ -64,7 +64,7 @@ export const mockEvents: EventItem[] = [
     content_paragraphs: [
       'หลักสูตรเข้มข้นสำหรับผู้บริหารรุ่นใหม่ในการวางกลยุทธ์ด้าน AI และ Smart Factory เพื่อลดต้นทุนและเพิ่มขีดความสามารถในการแข่งขันระดับสากล',
     ],
-    isRegisteredForEvent: true,
+    isRegisteredForEvent: false,
     sessions: [
       {
         id: 'e-up-1-s1',
@@ -374,7 +374,7 @@ export const mockEvents: EventItem[] = [
     content_paragraphs: [
       'เรียนรู้แนวทางบริหารซัพพลายเชนและ ESG ที่เป็นมาตรฐานสากลจากผู้เชี่ยวชาญ พร้อมกรณีศึกษาจริงจากบริษัทในเครือสภาอุตสาหกรรมฯ',
     ],
-    isRegisteredForEvent: true,
+    isRegisteredForEvent: false,
     sessions: [
       {
         id: 'e-up-2-s1',
@@ -563,7 +563,7 @@ export const mockEvents: EventItem[] = [
     content_paragraphs: [
       'ศึกษาดูงานสายการผลิตอัจฉริยะ ระบบหุ่นยนต์อุตสาหกรรม และการบริหารจัดการคลังสินค้าอัตโนมัติ (AS/RS) ณ นิคมอุตสาหกรรมอมตะซิตี้ ชลบุรี พร้อมแลกเปลี่ยนมุมมองกับทีมวิศวกรผู้พัฒนาระบบจริง',
     ],
-    isRegisteredForEvent: true,
+    isRegisteredForEvent: false,
   },
   {
     id: 'e-up-golf',

@@ -125,7 +125,7 @@ export const EventCardWithQrModal: React.FC<Props> = ({ event }) => {
       version: 1,
       type: 'EVENT_CHECKIN',
       rolling: true,
-      profileId: profile?.id || '3296',
+      profileId: profile?.id || '',
       lineUserId: profile?.line_user_id || 'U_SIM_3296',
       displayName: profile?.display_name || 'สมาชิก YFTI 11',
       eventId: event.id,

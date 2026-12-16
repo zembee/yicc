@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { yftiParticipants, mockEvents } from '@/lib/mockData';
-import { Participant, EventItem } from '@/types';
+import { yftiParticipants } from '@/lib/mockData';
+import { useEvents } from '@/hooks/useServerData';
+import { Participant } from '@/types';
 import { Search, X, Building2, User, Calendar, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -14,6 +15,7 @@ interface GlobalSearchModalProps {
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose, onSelectParticipant }) => {
   const [query, setQuery] = useState('');
+  const { events: allEvents } = useEvents();
 
   const stripHtml = (html?: string) => {
     if (!html) return '';
@@ -51,13 +53,13 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
       return tokens.every((t) => searchableText.includes(t));
     });
 
-    const events = mockEvents.filter((e) => {
+    const events = allEvents.filter((e) => {
       const eventText = `${e.title} ${e.description} ${e.location_name}`.toLowerCase();
       return tokens.every((t) => eventText.includes(t));
     });
 
     return { members: members.slice(0, 10), events: events.slice(0, 5) };
-  }, [query]);
+  }, [query, allEvents]);
 
   if (!isOpen) return null;
 

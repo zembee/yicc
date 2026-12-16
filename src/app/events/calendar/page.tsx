@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { mockEvents } from '@/lib/mockData';
+import { useEvents } from '@/hooks/useServerData';
 import { EventItem } from '@/types';
 import { ArrowLeft, ChevronLeft, ChevronRight, MapPin, Calendar } from 'lucide-react';
 
@@ -15,18 +15,7 @@ const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
 export default function EventsCalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date(2026, 11, 1)); // Dec 2026
-  const [allEvents, setAllEvents] = useState<EventItem[]>(mockEvents);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const custom: EventItem[] = JSON.parse(localStorage.getItem('yfti_custom_events') || '[]');
-        if (Array.isArray(custom) && custom.length > 0) {
-          setAllEvents([...custom, ...mockEvents]);
-        }
-      } catch {}
-    }
-  }, []);
+  const { events: allEvents } = useEvents();
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();

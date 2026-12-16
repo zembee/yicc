@@ -3,45 +3,36 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { MissionSubmission } from '@/types';
-import { mockPendingSubmissions } from '@/lib/mockData';
+import { fetchCollection, upsertCollection } from '@/lib/collectionsClient';
 import { Check, X, Clock, Image as ImageIcon, Calendar, GraduationCap, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
 
 export const MissionReviewList: React.FC = () => {
-  const [submissions, setSubmissions] = useState<MissionSubmission[]>(mockPendingSubmissions);
+  const [submissions, setSubmissions] = useState<MissionSubmission[]>([]);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const custom: MissionSubmission[] = JSON.parse(
-        localStorage.getItem('yfti_custom_mission_submissions') || '[]'
+    let cancelled = false;
+    fetchCollection<MissionSubmission>('mission-submissions').then((items) => {
+      if (cancelled || !items) return;
+      setSubmissions(
+        [...items].sort((x, y) => String(y.created_at || '').localeCompare(String(x.created_at || '')))
       );
-      if (Array.isArray(custom) && custom.length > 0) {
-        setSubmissions([...custom, ...mockPendingSubmissions]);
-      }
-    } catch {}
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleAction = (id: string, newStatus: 'APPROVED' | 'REJECTED') => {
-    setSubmissions((prev) => {
-      const next = prev.map((sub) => (sub.id === id ? { ...sub, status: newStatus } : sub));
-      if (typeof window !== 'undefined') {
-        try {
-          const custom: MissionSubmission[] = JSON.parse(
-            localStorage.getItem('yfti_custom_mission_submissions') || '[]'
-          );
-          if (Array.isArray(custom)) {
-            const updatedCustom = custom.map((sub) =>
-              sub.id === id ? { ...sub, status: newStatus } : sub
-            );
-            localStorage.setItem('yfti_custom_mission_submissions', JSON.stringify(updatedCustom));
-          }
-        } catch {}
-      }
-      return next;
-    });
+    const reviewedAt = new Date().toISOString();
+    setSubmissions((prev) =>
+      prev.map((sub) => (sub.id === id ? { ...sub, status: newStatus } : sub))
+    );
+    void upsertCollection('mission-submissions', [
+      { id, status: newStatus, reviewed_at: reviewedAt } as unknown as MissionSubmission,
+    ]);
   };
 
   const pendingList = submissions.filter((s) => s.status === 'PENDING');

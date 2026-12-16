@@ -14,8 +14,8 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { mockEvents, mockHouses } from '@/lib/mockData';
-import { EventItem } from '@/types';
+import { mockHouses } from '@/lib/mockData';
+import { useEvents } from '@/hooks/useServerData';
 import { formatMemberCode } from '@/components/profile/profileUtils';
 import { WebLoginModal } from './WebLoginModal';
 
@@ -30,8 +30,10 @@ export const QuickQrHubSheet: React.FC<QuickQrHubSheetProps> = ({ isOpen, onClos
   const [visible, setVisible] = useState(false);
   const [qrTimestamp, setQrTimestamp] = useState<number>(() => Date.now());
   const [couponCount, setCouponCount] = useState(0);
-  const [nextEvent, setNextEvent] = useState<EventItem | null>(
-    () => mockEvents.find((e) => e.status === 'UPCOMING') || mockEvents[0] || null
+  const { events } = useEvents();
+  const nextEvent = useMemo(
+    () => events.find((e) => e.status === 'UPCOMING') || events[0] || null,
+    [events]
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -97,18 +99,6 @@ export const QuickQrHubSheet: React.FC<QuickQrHubSheetProps> = ({ isOpen, onClos
                     )
                   : data.redemptions;
                 setCouponCount(Math.max(mine.length, localCouponCount));
-              }
-            }),
-          fetch('/api/events', {
-            cache: 'no-store',
-            signal: controller.signal,
-          })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-              if (data && Array.isArray(data.events) && data.events.length > 0) {
-                const upcoming =
-                  data.events.find((e: EventItem) => e.status === 'UPCOMING') || data.events[0];
-                if (upcoming) setNextEvent(upcoming);
               }
             }),
         ]);

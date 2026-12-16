@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { mockEvents } from '@/lib/mockData';
+import { useEvents } from '@/hooks/useServerData';
 import { useLiffAuth } from '@/contexts/LiffContext';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -32,6 +32,7 @@ interface EventRegistrationRecord {
 export default function MyTicketsPage() {
   const { profile } = useLiffAuth();
   const [registrations, setRegistrations] = useState<EventRegistrationRecord[]>([]);
+  const { events } = useEvents();
   const [selectedQrTicket, setSelectedQrTicket] = useState<{
     title: string;
     code: string;
@@ -42,7 +43,7 @@ export default function MyTicketsPage() {
     JSON.stringify({
       version: 1,
       type: 'EVENT_CHECKIN',
-      profileId: profile?.id || '3296',
+      profileId: profile?.id || '',
       lineUserId: profile?.line_user_id || 'U_SIM_3296',
       displayName: profile?.display_name || attendeeName || 'สมาชิก YFTI 11',
       eventId,
@@ -59,13 +60,21 @@ export default function MyTicketsPage() {
     }
   }, []);
 
-  const preRegisteredUpcoming = mockEvents.filter(
-    (e) => e.status === 'UPCOMING' && e.isRegisteredForEvent
+  const registeredEventIds = new Set(
+    registrations
+      .filter((r) => r.status === 'APPROVED')
+      .map((r) => String(r.eventId))
+  );
+  // Only APPROVED registrations are shown under the "ยืนยันสิทธิ์แล้ว" badge.
+  const preRegisteredUpcoming = events.filter(
+    (e) => e.status === 'UPCOMING' && registeredEventIds.has(String(e.id))
   );
 
-  const upcomingCount =
-    preRegisteredUpcoming.length +
-    registrations.filter((r) => r.status === 'APPROVED').length;
+  // Count each event once: confirmed upcoming events plus approved registrations not already counted.
+  const upcomingCount = new Set([
+    ...preRegisteredUpcoming.map((e) => String(e.id)),
+    ...registrations.filter((r) => r.status === 'APPROVED').map((r) => String(r.eventId)),
+  ]).size;
 
   return (
     <div className="max-w-2xl mx-auto w-full px-4 sm:px-6 py-4 pb-24 space-y-5 animate-in fade-in duration-300">

@@ -23,6 +23,11 @@ const StarDiamond: React.FC<{ className?: string; style?: React.CSSProperties }>
   </svg>
 );
 
+// Member impersonation is a development aid only: it must never be reachable in production.
+const MEMBER_SWITCHER_ENABLED =
+  process.env.NODE_ENV !== 'production' ||
+  process.env.NEXT_PUBLIC_ENABLE_MEMBER_SWITCHER === 'true';
+
 interface WebLoginModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -31,11 +36,12 @@ interface WebLoginModalProps {
 export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose }) => {
   const { profile, loginWithCredentials, switchProfile, logout } = useLiffAuth();
   const [mounted, setMounted] = useState(false);
-  const [username, setUsername] = useState('yfti11');
-  const [password, setPassword] = useState('yfti@11');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [showSwitchList, setShowSwitchList] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
 
   useEffect(() => {
@@ -56,19 +62,22 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
 
   if (!isOpen || !mounted) return null;
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
-    const success = loginWithCredentials(username, password);
-    if (success) {
+    setIsSubmitting(true);
+    const result = await loginWithCredentials(username, password);
+    setIsSubmitting(false);
+    if (result.ok) {
       setSuccessMsg('เข้าสู่ระบบสำเร็จ!');
+      setPassword('');
       setTimeout(() => {
         onClose();
         setSuccessMsg('');
       }, 700);
     } else {
-      setErrorMsg('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (ลองใช้ yfti11 / yfti@11)');
+      setErrorMsg(result.error || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
     }
   };
 
@@ -176,7 +185,7 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
             </div>
           )}
 
-          {!showSwitchList ? (
+          {!showSwitchList || !MEMBER_SWITCHER_ENABLED ? (
             <form onSubmit={handleLogin} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">ชื่อผู้ใช้งาน (Username)</label>
@@ -186,7 +195,7 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="yfti11 หรือ YFTI Admin"
+                    placeholder="ชื่อผู้ใช้งานผู้ดูแลระบบ"
                     className="w-full pl-9 pr-3.5 py-2.5 bg-[#FAF8F4] rounded-xl text-sm font-medium text-[#161C2C] focus:ring-2 focus:ring-[#C5A059]/50 outline-none transition"
                     required
                   />
@@ -201,7 +210,7 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="yfti@11"
+                    placeholder="รหัสผ่าน"
                     className="w-full pl-9 pr-3.5 py-2.5 bg-[#FAF8F4] rounded-xl text-sm font-medium text-[#161C2C] focus:ring-2 focus:ring-[#C5A059]/50 outline-none transition"
                     required
                   />
@@ -211,12 +220,14 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
               <div className="pt-1">
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 rounded-full luxury-gold-btn font-bold text-sm transition"
+                  disabled={isSubmitting}
+                  className="w-full py-3 px-4 rounded-full luxury-gold-btn font-bold text-sm transition disabled:opacity-60"
                 >
-                  เข้าสู่ระบบ
+                  {isSubmitting ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ'}
                 </button>
               </div>
 
+              {MEMBER_SWITCHER_ENABLED && (
               <div className="text-center pt-2">
                 <button
                   type="button"
@@ -224,9 +235,10 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
                   className="text-xs font-bold text-slate-500 hover:text-[#161C2C] flex items-center justify-center gap-1.5 mx-auto transition"
                 >
                   <Users className="w-3.5 h-3.5 text-[#B18A3B]" />
-                  <span>สลับดูในมุมมองสมาชิกคนอื่น (122 ท่าน)</span>
+                  <span>สลับดูในมุมมองสมาชิกคนอื่น (โหมดพัฒนา)</span>
                 </button>
               </div>
+              )}
             </form>
           ) : (
             <div className="space-y-3">
@@ -253,7 +265,7 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
                 />
               </div>
               <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
-                {filteredMembers.map((p, idx) => {
+                {filteredMembers.map((p) => {
                   const normalizedHouseId = (p.star_group || 'the_mars').replace(/-/g, '_');
                   const matchedHouse = mockHouses.find((h) => h.id === normalizedHouseId) || mockHouses[0];
                   return (
@@ -273,7 +285,7 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
                           cohort_batch: 'YFTI 11',
                           house_id: matchedHouse.id,
                           house: matchedHouse,
-                          role: String(p.id) === '3296' || idx === 0 ? 'SUPER_ADMIN' : 'MEMBER',
+                          role: 'MEMBER',
                           approval_status: 'APPROVED',
                           points_balance: 320,
                           xp_balance: 1200,

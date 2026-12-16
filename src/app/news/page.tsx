@@ -1,27 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { mockNews } from '@/lib/mockData';
-import { getNews } from '@/lib/dataService';
-import { NewsItem } from '@/types';
+import { useNews } from '@/hooks/useServerData';
 import { ArrowLeft } from 'lucide-react';
 import { NewsFeedView } from '@/components/news/NewsFeed.view';
 
 export default function NewsPage() {
-  const [newsList, setNewsList] = useState<NewsItem[]>(mockNews);
-
-  useEffect(() => {
-    let active = true;
-    getNews().then((data) => {
-      if (active && data && data.length > 0) {
-        setNewsList(data);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { news: newsList } = useNews();
 
   return (
     <div className="w-full bg-[#F6F4EF] text-[#161C2C] pb-4">

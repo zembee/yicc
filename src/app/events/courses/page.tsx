@@ -3,25 +3,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Search, X, Calendar, MapPin } from 'lucide-react';
-import { mockEvents } from '@/lib/mockData';
-import { EventItem } from '@/types';
+import { useEvents } from '@/hooks/useServerData';
 
 export default function AllCoursesPage() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [allEvents, setAllEvents] = useState<EventItem[]>(mockEvents);
+  const { events: allEvents } = useEvents();
   const [registeredEventIds, setRegisteredEventIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      const custom: EventItem[] = JSON.parse(localStorage.getItem('yfti_custom_events') || '[]');
-      if (Array.isArray(custom) && custom.length > 0) {
-        setAllEvents([...custom, ...mockEvents]);
-      }
       const regs = JSON.parse(localStorage.getItem('yfti_event_registrations') || '[]');
       if (Array.isArray(regs)) {
         setRegisteredEventIds(
-          regs.filter((r: any) => r.status === 'APPROVED').map((r: any) => String(r.eventId))
+          regs
+            .filter((r: any) => r.status === 'APPROVED' || r.status === 'PENDING')
+            .map((r: any) => String(r.eventId))
         );
       }
     } catch {}
@@ -32,7 +29,7 @@ export default function AllCoursesPage() {
     return allEvents.filter((ev) => {
       if (ev.event_type !== 'course') return false;
       if (ev.status !== 'UPCOMING') return false;
-      if (ev.isRegisteredForEvent || registeredEventIds.includes(String(ev.id))) return false;
+      if (registeredEventIds.includes(String(ev.id))) return false;
       if (!q) return true;
       const hay = `${ev.title} ${ev.description || ''} ${ev.location_name || ''}`.toLowerCase();
       return hay.includes(q);

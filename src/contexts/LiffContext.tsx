@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { Liff } from '@line/liff';
 import { UserProfile } from '@/types';
-import { mockCurrentUser } from '@/lib/mockData';
 import { supabase } from '@/lib/supabase';
 import { isBuiltinSuperAdmin } from '@/lib/memberIdentity';
 
@@ -20,7 +19,7 @@ interface LiffContextType {
   updateRole: (newRole: UserProfile['role']) => void;
   updateProfilePicture: (pictureUrl: string) => void;
   loginWithLine: () => void;
-  loginWithCredentials: (user: string, pass: string) => boolean;
+  loginWithCredentials: (user: string, pass: string) => Promise<{ ok: boolean; error?: string }>;
   switchProfile: (user: UserProfile) => void;
   logout: () => void;
 }
@@ -38,7 +37,7 @@ const LiffContext = createContext<LiffContextType>({
   updateRole: () => {},
   updateProfilePicture: () => {},
   loginWithLine: () => {},
-  loginWithCredentials: () => false,
+  loginWithCredentials: async () => ({ ok: false }),
   switchProfile: () => {},
   logout: () => {},
 });
@@ -415,19 +414,33 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
     syncApplicationFromServer,
   ]);
 
-  const loginWithCredentials = (user: string, pass: string): boolean => {
-    const trimmedUser = user.trim();
-    const trimmedPass = pass.trim();
-
-    if (
-      (trimmedUser.toLowerCase() === 'yfti11' && trimmedPass === 'yfti@11') ||
-      (trimmedUser === 'YFTI Admin' && trimmedPass === '(XM8zvGei1l$XaHc&nT$oqs&')
-    ) {
+  const loginWithCredentials = async (
+    user: string,
+    pass: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user, password: pass }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok?: boolean; error?: string; profile?: { id: string; display_name: string } }
+        | null;
+      if (!res.ok || !data?.ok || !data.profile) {
+        return { ok: false, error: data?.error || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+      }
       const authUser: UserProfile = {
-        ...mockCurrentUser,
-        line_user_id: lineProfile?.userId || mockCurrentUser.line_user_id,
-        display_name: trimmedUser === 'YFTI Admin' ? 'YFTI Admin' : 'พงศ์พิชาญ ธนสิริพูนสิน (Golf)',
+        id: data.profile.id,
+        line_user_id: lineProfile?.userId || `ADMIN_${data.profile.id}`,
+        display_name: data.profile.display_name,
+        picture_url: lineProfile?.pictureUrl,
+        cohort_batch: 'YFTI 11',
         role: 'SUPER_ADMIN',
+        approval_status: 'APPROVED',
+        points_balance: 0,
+        xp_balance: 0,
+        attendance_rate: 0,
       };
       setProfile(authUser);
       setIsRegistered(true);
@@ -437,9 +450,10 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('yfti_auth_session', JSON.stringify(authUser));
       }
       syncLineRichMenu(authUser.line_user_id, 'link');
-      return true;
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ' };
     }
-    return false;
   };
 
   const switchProfile = (user: UserProfile) => {

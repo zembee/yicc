@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { mockPrivileges } from '@/lib/mockData';
 import { PrivilegeItem } from '@/types';
 import { ActivePrivilegeModal, ActivePrivilegeData } from '@/components/privileges/ActivePrivilegeModal';
 import {
@@ -20,10 +19,8 @@ export default function PrivilegeDetailPage() {
   const params = useParams();
   const id = String(params?.id || '');
   const { profile, switchProfile } = useLiffAuth();
-  const initialPrivilege = mockPrivileges.find((p) => p.id === id) || null;
-
-  const [privilege, setPrivilege] = useState<PrivilegeItem | null>(initialPrivilege);
-  const [isFetchingPrivilege, setIsFetchingPrivilege] = useState<boolean>(!initialPrivilege);
+  const [privilege, setPrivilege] = useState<PrivilegeItem | null>(null);
+  const [isFetchingPrivilege, setIsFetchingPrivilege] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
   const [activePrivilege, setActivePrivilege] = useState<ActivePrivilegeData | null>(null);
   const [savedRedemption, setSavedRedemption] = useState<ActivePrivilegeData | null>(null);
@@ -43,7 +40,7 @@ export default function PrivilegeDetailPage() {
           }
         }
       } catch {
-        // Fallback to mockPrivileges already set
+        // Network failure: fall through to not-found state
       } finally {
         if (!cancelled) setIsFetchingPrivilege(false);
       }

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { mockHouses, mockMissions, mockEvents, mockNews, mockGalleryImages } from '@/lib/mockData';
+import { useEvents, useNews, useGallery, useHouses } from '@/hooks/useServerData';
 import { Mission, EventItem, NewsItem } from '@/types';
 import { 
   Trophy, 
@@ -63,7 +63,15 @@ const HERO_SLIDES = [
 export default function AcademyPage() {
   const { profile, isLoading } = useLiffAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [missions, setMissions] = useState<Mission[]>(mockMissions);
+  const { events } = useEvents();
+  const { news } = useNews();
+  const { gallery } = useGallery();
+  const { houses } = useHouses();
+  const sortedHouses = useMemo(
+    () => [...houses].sort((a, b) => b.total_points - a.total_points),
+    [houses]
+  );
+  const [missions, setMissions] = useState<Mission[]>([]);
   const [activeMissionToUpload, setActiveMissionToUpload] = useState<Mission | null>(null);
   const [note, setNote] = useState('');
   const [uploadedImagePreview, setUploadedImagePreview] = useState<string | null>(null);
@@ -291,7 +299,7 @@ export default function AcademyPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-          {mockEvents.slice(0, 3).map((event) => (
+          {events.slice(0, 3).map((event) => (
             <div
               key={event.id}
               className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between group"
@@ -355,7 +363,7 @@ export default function AcademyPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {mockNews.map((item) => (
+          {news.map((item) => (
             <div
               key={item.id}
               className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-card hover:shadow-card-hover transition-all flex flex-col group"
@@ -407,7 +415,7 @@ export default function AcademyPage() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-          {mockGalleryImages.slice(0, 8).map((img, idx) => (
+          {gallery.slice(0, 8).map((img, idx) => (
             <div
               key={idx}
               className="relative aspect-square rounded-2xl overflow-hidden group shadow-sm border border-slate-200 bg-slate-100"
@@ -488,7 +496,7 @@ export default function AcademyPage() {
 
         {/* 9 Constellations Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          {mockHouses.sort((a, b) => b.total_points - a.total_points).map((house, rank) => (
+          {sortedHouses.map((house, rank) => (
             <div
               key={house.id}
               className={`p-3.5 rounded-2xl border flex items-center justify-between transition ${

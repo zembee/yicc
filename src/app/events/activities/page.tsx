@@ -3,25 +3,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Search, X } from 'lucide-react';
-import { mockEvents } from '@/lib/mockData';
-import { EventItem } from '@/types';
+import { useEvents } from '@/hooks/useServerData';
 
 export default function AllActivitiesPage() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [allEvents, setAllEvents] = useState<EventItem[]>(mockEvents);
+  const { events: allEvents } = useEvents();
   const [registeredEventIds, setRegisteredEventIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      const custom: EventItem[] = JSON.parse(localStorage.getItem('yfti_custom_events') || '[]');
-      if (Array.isArray(custom) && custom.length > 0) {
-        setAllEvents([...custom, ...mockEvents]);
-      }
       const regs = JSON.parse(localStorage.getItem('yfti_event_registrations') || '[]');
       if (Array.isArray(regs)) {
         setRegisteredEventIds(
-          regs.filter((r: any) => r.status === 'APPROVED').map((r: any) => String(r.eventId))
+          regs
+            .filter((r: any) => r.status === 'APPROVED' || r.status === 'PENDING')
+            .map((r: any) => String(r.eventId))
         );
       }
     } catch {}
@@ -38,8 +35,8 @@ export default function AllActivitiesPage() {
     return [...list].sort((a, b) => {
       if (a.status === 'UPCOMING' && b.status !== 'UPCOMING') return -1;
       if (a.status !== 'UPCOMING' && b.status === 'UPCOMING') return 1;
-      const aUnreg = !a.isRegisteredForEvent && !registeredEventIds.includes(String(a.id));
-      const bUnreg = !b.isRegisteredForEvent && !registeredEventIds.includes(String(b.id));
+      const aUnreg = !registeredEventIds.includes(String(a.id));
+      const bUnreg = !registeredEventIds.includes(String(b.id));
       if (aUnreg && !bUnreg) return -1;
       if (!aUnreg && bUnreg) return 1;
       return 0;
@@ -103,7 +100,6 @@ export default function AllActivitiesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
             {activities.map((ev) => {
               const isRegistered =
-                Boolean(ev.isRegisteredForEvent) ||
                 Boolean(ev.isCheckedIn) ||
                 registeredEventIds.includes(String(ev.id));
 

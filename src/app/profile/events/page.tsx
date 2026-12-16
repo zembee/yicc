@@ -4,8 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CalendarCheck, CheckCircle2, GraduationCap } from 'lucide-react';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { mockEvents } from '@/lib/mockData';
-import { EventItem } from '@/types';
+import { useEvents } from '@/hooks/useServerData';
 import { safeReadLocalStorage } from '@/components/profile/profileUtils';
 
 const DEFAULT_EVENT_COVER =
@@ -18,7 +17,7 @@ const isArrayOfObjects = (v: unknown): v is Record<string, unknown>[] =>
 
 export default function ProfileEventsHistoryPage() {
   const { profile } = useLiffAuth();
-  const [customEvents, setCustomEvents] = useState<EventItem[]>([]);
+  const { events } = useEvents();
   const [registeredEventIds, setRegisteredEventIds] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
 
@@ -26,13 +25,6 @@ export default function ProfileEventsHistoryPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-
-    const savedCustom = safeReadLocalStorage<EventItem[]>(
-      'yfti_custom_events',
-      [],
-      (v): v is EventItem[] => Array.isArray(v)
-    );
-    setCustomEvents(savedCustom);
 
     const savedRegs = safeReadLocalStorage<Record<string, unknown>[]>(
       'yfti_event_registrations',
@@ -53,11 +45,10 @@ export default function ProfileEventsHistoryPage() {
   }, [profileId]);
 
   const myEventsList = useMemo(() => {
-    const all = [...customEvents, ...mockEvents];
-    return all.filter(
+    return events.filter(
       (ev) => ev.isRegisteredForEvent || ev.isCheckedIn || registeredEventIds.includes(String(ev.id))
     );
-  }, [customEvents, registeredEventIds]);
+  }, [events, registeredEventIds]);
 
   const filteredEvents = useMemo(() => {
     if (statusFilter === 'CHECKED_IN') {

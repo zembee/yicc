@@ -8,6 +8,7 @@ import { Footer } from '@/components/layout/Footer';
 import { RouteProgressBar } from '@/components/layout/RouteProgressBar';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { ModalScrollLock } from '@/components/layout/ModalScrollLock';
+import { ServerDataSync } from '@/components/layout/ServerDataSync';
 
 export const metadata: Metadata = {
   title: 'Young FTI ELITE 11 | Member Connect Hub',
@@ -62,7 +63,9 @@ export default function RootLayout({
             <div className="w-full min-h-screen flex flex-col bg-[#F6F4EF]">
               <TopHeader />
               <main className="flex-1 w-full">
-                <PageTransition>{children}</PageTransition>
+                <PageTransition>
+                  <ServerDataSync>{children}</ServerDataSync>
+                </PageTransition>
               </main>
               <Footer />
               <BottomNavigation />

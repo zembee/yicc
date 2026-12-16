@@ -17,8 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import { mockHouses, mockEvents, mockMissions, yftiParticipants } from '@/lib/mockData';
-import { EventItem, Mission } from '@/types';
+import { yftiParticipants } from '@/lib/mockData';
+import { useEvents, useHouses, useActiveMissions } from '@/hooks/useServerData';
 import { WebLoginModal } from '@/components/layout/WebLoginModal';
 import { PhotoLightbox } from '@/components/ui/PhotoLightbox';
 import { InfoCard, InfoGrid, InfoRow } from '@/components/ui/InfoCard';
@@ -57,8 +57,9 @@ export default function ProfilePage() {
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [followingIds, setFollowingIds] = useState<string[] | null>(null);
-  const [customEvents, setCustomEvents] = useState<EventItem[]>([]);
-  const [missionsList, setMissionsList] = useState<Mission[]>(mockMissions);
+  const { events: allEventsList } = useEvents();
+  const { houses } = useHouses();
+  const { missions: missionsList } = useActiveMissions();
   const [registeredEventIds, setRegisteredEventIds] = useState<string[]>([]);
   const [sessionCheckins, setSessionCheckins] = useState<Record<string, boolean>>({});
   const [missionRecords, setMissionRecords] = useState<Record<string, MissionSubmissionRecord>>({});
@@ -86,13 +87,6 @@ export default function ProfilePage() {
       (scopedFollowKey ? safeReadLocalStorage<string[] | null>(scopedFollowKey, null, isArrayOfStrings) : null) ??
       safeReadLocalStorage<string[] | null>('yfti_following_ids', null, isArrayOfStrings);
     setFollowingIds(savedFollows);
-
-    const savedCustom = safeReadLocalStorage<EventItem[]>(
-      'yfti_custom_events',
-      [],
-      (v): v is EventItem[] => Array.isArray(v)
-    );
-    setCustomEvents(savedCustom);
 
     const savedRegs = safeReadLocalStorage<Record<string, unknown>[]>(
       'yfti_event_registrations',
@@ -126,8 +120,8 @@ export default function ProfilePage() {
   }, [profileId]);
 
   const sortedHouses = useMemo(
-    () => [...mockHouses].sort((a, b) => b.total_points - a.total_points),
-    []
+    () => [...houses].sort((a, b) => b.total_points - a.total_points),
+    [houses]
   );
 
   const rawHouseId = (profile?.house_id || profile?.house?.id || 'the_mars')
@@ -153,29 +147,11 @@ export default function ProfilePage() {
     [rawHouseId]
   );
 
-  const allEventsList = useMemo(() => [...customEvents, ...mockEvents], [customEvents]);
-
   const myEventsList = useMemo(() => {
     return allEventsList.filter(
       (ev) => ev.isRegisteredForEvent || ev.isCheckedIn || registeredEventIds.includes(String(ev.id))
     );
   }, [allEventsList, registeredEventIds]);
-
-  // Load live missions configured by Admin
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/missions?activeOnly=true', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { missions?: Mission[] } | null) => {
-        if (!cancelled && Array.isArray(data?.missions)) {
-          setMissionsList(data.missions);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const mergedMissions = useMemo<MergedMissionItem[]>(
     () =>

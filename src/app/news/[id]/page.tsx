@@ -1,33 +1,28 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { mockNews } from '@/lib/mockData';
-import { getNews } from '@/lib/dataService';
-import { NewsItem } from '@/types';
+import { useNews } from '@/hooks/useServerData';
 import { ArrowLeft, Calendar, User, Share2, ArrowRight, X, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 
 export default function NewsDetailPage() {
   const params = useParams();
   const id = String(params?.id || '');
-  const [newsList, setNewsList] = useState<NewsItem[]>(mockNews);
+  const { news: newsList, loading } = useNews();
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    getNews().then((data) => {
-      if (active && data && data.length > 0) {
-        setNewsList(data);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const article = newsList.find((n) => n.id === id);
+
+  if (!article && loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
+        <div className="w-9 h-9 border-[3px] border-[#0D1321] border-t-[#C5A059] rounded-full animate-spin" />
+        <p className="text-xs text-slate-500 font-medium">กำลังโหลดข้อมูล...</p>
+      </div>
+    );
+  }
 
   if (!article) {
     return (

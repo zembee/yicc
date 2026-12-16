@@ -3,8 +3,13 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { mockEvents, mockMissions } from '@/lib/mockData';
 import { useLiffAuth } from '@/contexts/LiffContext';
+import { useActiveMissions, useEvents } from '@/hooks/useServerData';
+import {
+  removeRegistrationsFromServer,
+  saveMissionSubmissionToServer,
+  saveRegistrationToServer,
+} from '@/lib/userDataSync';
 import {
   EventItem,
   Mission,
@@ -63,7 +68,8 @@ export default function EventDetailPage() {
   const { profile } = useLiffAuth();
   const rawId = decodeURIComponent((params.id as string) || '');
 
-  const [customEvents, setCustomEvents] = useState<EventItem[]>([]);
+  const { events: allEvents, loading: eventsLoading } = useEvents();
+  const { missions: activeMissions } = useActiveMissions();
   const [registrationStatus, setRegistrationStatus] = useState<
     'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
   >('NONE');
@@ -89,17 +95,7 @@ export default function EventDetailPage() {
     }
   }, [profile]);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const custom: EventItem[] = JSON.parse(localStorage.getItem('yfti_custom_events') || '[]');
-        if (Array.isArray(custom)) setCustomEvents(custom);
-      } catch {}
-    }
-  }, []);
-
-  const allEvents = [...customEvents, ...mockEvents];
-  const event = allEvents.find(
+  const event: EventItem | undefined = allEvents.find(
     (ev) => ev.id === rawId || ev.slug === rawId || encodeURIComponent(ev.slug || '') === rawId
   );
 
@@ -218,6 +214,11 @@ export default function EventDetailPage() {
       return;
     }
 
+    if (!profile?.id) {
+      setMissionError('กรุณาเข้าสู่ระบบสมาชิกก่อนส่งหลักฐานภารกิจ');
+      return;
+    }
+
     const record: MissionSubmissionRecord = {
       status: 'PENDING',
       fileName: missionPhotoName || 'mission-proof.jpg',
@@ -244,7 +245,7 @@ export default function EventDetailPage() {
     );
     const newSubmission: MissionSubmission = {
       id: `sub-${Date.now()}`,
-      profile_id: profile?.id || '3296',
+      profile_id: profile.id,
       user_name: profile?.display_name || applicantName || 'สมาชิก YFTI 11',
       user_picture: profile?.picture_url,
       mission_id: selectedMission.id,
@@ -266,6 +267,12 @@ export default function EventDetailPage() {
       ),
     ];
     safeWriteLocalStorage('yfti_custom_mission_submissions', nextQueue);
+    const replacedSubmissionIds = existingQueue
+      .filter(
+        (s) => s.mission_id === selectedMission.id && s.profile_id === newSubmission.profile_id
+      )
+      .map((s) => s.id);
+    saveMissionSubmissionToServer(newSubmission, replacedSubmissionIds);
 
     closeMissionModal();
     showToast('ส่งหลักฐานภารกิจเรียบร้อยแล้ว รอแอดมินตรวจสอบ');
@@ -281,6 +288,15 @@ export default function EventDetailPage() {
         : `ยกเลิกสถานะเช็กชื่อคลาสที่ ${session.session_number} แล้ว`
     );
   };
+
+  if (!event && eventsLoading) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <div className="w-8 h-8 rounded-full border-2 border-[#DFC27D] border-t-transparent animate-spin" />
+        <p className="text-slate-500 text-sm">กำลังโหลดข้อมูลกิจกรรม...</p>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -471,7 +487,7 @@ export default function EventDetailPage() {
                   value={JSON.stringify({
                     version: 1,
                     type: 'EVENT_CHECKIN',
-                    profileId: profile?.id || '3296',
+                    profileId: profile?.id || '',
                     lineUserId: profile?.line_user_id || 'U_SIM_3296',
                     displayName: profile?.display_name || applicantName || 'สมาชิก YFTI 11',
                     eventId: event.id,
@@ -555,7 +571,7 @@ export default function EventDetailPage() {
             'https://xhiwjcofjxuaepvavwag.supabase.co/storage/v1/object/public/participants-assets/events/25680523-Y11-YoungFTI_1683-scaled.webp',
         ];
 
-  const otherEvents = mockEvents.filter((ev) => ev.id !== event.id).slice(0, 3);
+  const otherEvents = allEvents.filter((ev) => ev.id !== event.id).slice(0, 3);
 
   const googleCalendarUrl = (() => {
     try {
@@ -956,11 +972,11 @@ export default function EventDetailPage() {
                       <div className="flex items-center justify-between">
                         <p className="text-[11px] font-bold text-[#8E6F30]">ภารกิจสะสมแต้มในกิจกรรม</p>
                         <span className="text-[11px] font-bold text-[#8E6F30] tabular-nums">
-                          +{mockMissions.reduce((acc, m) => acc + m.reward_points, 0)} PTS
+                          +{activeMissions.reduce((acc, m) => acc + m.reward_points, 0)} PTS
                         </span>
                       </div>
 
-                      {mockMissions.map((m) => {
+                      {activeMissions.map((m) => {
                         const record = missionRecords[m.id];
                         const resolvedStatus = record?.status || m.status || 'NOT_STARTED';
                         const cleanTitle = m.title
@@ -1497,7 +1513,7 @@ export default function EventDetailPage() {
                 value={JSON.stringify({
                   version: 1,
                   type: activeQrSession ? 'COURSE_SESSION_CHECKIN' : 'EVENT_CHECKIN',
-                  profileId: profile?.id || '3296',
+                  profileId: profile?.id || '',
                   lineUserId: profile?.line_user_id || 'U_SIM_3296',
                   displayName: profile?.display_name || applicantName || 'สมาชิก YFTI 11',
                   eventId: event.id,
@@ -1578,6 +1594,7 @@ export default function EventDetailPage() {
                   ticketType === 'member' ? event.fee_member ?? 1500 : event.fee_guest ?? 2500;
                 const newReg = {
                   id: `reg-${Date.now()}`,
+                  profileId: profile?.id,
                   eventId: event.id,
                   eventTitle: event.title,
                   applicantName: applicantName || 'สมาชิก YFTI 11',
@@ -1596,8 +1613,13 @@ export default function EventDetailPage() {
                   const filtered = existing.filter(
                     (r: any) => String(r.eventId) !== String(event.id)
                   );
+                  const removedIds: string[] = existing
+                    .filter((r: any) => r && r.id && String(r.eventId) === String(event.id))
+                    .map((r: any) => String(r.id));
                   filtered.unshift(newReg);
                   localStorage.setItem('yfti_event_registrations', JSON.stringify(filtered));
+                  removeRegistrationsFromServer(removedIds);
+                  saveRegistrationToServer(newReg);
                 }
                 setRegistrationStatus('PENDING');
                 setIsRegisterModalOpen(false);

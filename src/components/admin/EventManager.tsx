@@ -153,20 +153,6 @@ export const EventManager: React.FC<{ onCountChange?: (count: number) => void }>
         if (Array.isArray(data.events)) {
           setEvents(data.events);
           onCountChange?.(data.events.length);
-          if (typeof window !== 'undefined' && data.event) {
-            try {
-              const localCustom: EventItem[] = JSON.parse(
-                localStorage.getItem('yfti_custom_events') || '[]'
-              );
-              const filtered = Array.isArray(localCustom)
-                ? localCustom.filter((ev) => ev.id !== data.event!.id)
-                : [];
-              localStorage.setItem(
-                'yfti_custom_events',
-                JSON.stringify([data.event, ...filtered])
-              );
-            } catch {}
-          }
         }
         setIsModalOpen(false);
       }

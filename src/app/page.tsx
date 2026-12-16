@@ -2,13 +2,10 @@
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useLiffAuth } from '@/contexts/LiffContext';
-import {
-  mockHouses,
-  mockEvents,
-  mockPrivileges,
-  mockNotifications,
-} from '@/lib/mockData';
-import { EventItem, PrivilegeCategory } from '@/types';
+import { mockHouses } from '@/lib/mockData';
+import { NotificationItem, PrivilegeCategory } from '@/types';
+import { useEvents, useHouses, usePrivileges } from '@/hooks/useServerData';
+import { fetchCollection } from '@/lib/collectionsClient';
 import { WebLoginModal } from '@/components/layout/WebLoginModal';
 import { GlobalSearchModal } from '@/components/layout/GlobalSearchModal';
 import { HeroStageView } from '@/components/home/HeroStage.view';
@@ -81,7 +78,10 @@ export default function HomePage() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
-  const [customEvents, setCustomEvents] = useState<EventItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const { events: serverEvents } = useEvents();
+  const { privileges: serverPrivileges } = usePrivileges();
+  const { houses: serverHouses } = useHouses();
   const [selectedPrivCategory, setSelectedPrivCategory] = useState<PrivilegeCategory>('All');
   const [sessionCheckins, setSessionCheckins] = useState<Record<string, boolean>>({});
   const [missionRecords, setMissionRecords] = useState<Record<string, MissionSubmissionRecord>>({});
@@ -99,9 +99,6 @@ export default function HomePage() {
         const readIds = JSON.parse(localStorage.getItem('yfti_notifications_read') || '[]');
         if (Array.isArray(readIds)) setReadNotificationIds(readIds);
 
-        const custom = JSON.parse(localStorage.getItem('yfti_custom_events') || '[]');
-        if (Array.isArray(custom)) setCustomEvents(custom);
-
         const regs = JSON.parse(localStorage.getItem('yfti_event_registrations') || '[]');
         if (Array.isArray(regs)) {
           setRegisteredEventIds(
@@ -112,6 +109,13 @@ export default function HomePage() {
         }
       } catch {}
     }
+    let cancelled = false;
+    fetchCollection<NotificationItem>('notifications').then((items) => {
+      if (!cancelled && items) setNotifications(items);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -125,11 +129,11 @@ export default function HomePage() {
   }, [mounted, profile?.id]);
 
   const unreadCount = useMemo(
-    () => mockNotifications.filter((n) => !n.is_read && !readNotificationIds.includes(n.id)).length,
-    [readNotificationIds]
+    () => notifications.filter((n) => !readNotificationIds.includes(n.id)).length,
+    [notifications, readNotificationIds]
   );
 
-  const allEventsCombined = useMemo(() => [...customEvents, ...mockEvents], [customEvents]);
+  const allEventsCombined = serverEvents;
 
   const upcomingFeed = useMemo<UpcomingFeedItem[]>(() => {
     const items: UpcomingFeedItem[] = [];
@@ -138,8 +142,7 @@ export default function HomePage() {
       if (ev.status !== 'UPCOMING') continue;
 
       if (ev.event_type === 'course' && ev.sessions && ev.sessions.length > 0) {
-        const isEnrolled =
-          Boolean(ev.isRegisteredForEvent) || registeredEventIds.includes(String(ev.id));
+        const isEnrolled = registeredEventIds.includes(String(ev.id));
         if (isEnrolled) {
           const summary = getCourseSummary(ev, sessionCheckins, missionRecords);
           const nextSes = summary.nextSession;
@@ -195,10 +198,10 @@ export default function HomePage() {
   const filteredPrivileges = useMemo(() => {
     const list =
       selectedPrivCategory === 'All'
-        ? mockPrivileges
-        : mockPrivileges.filter((p) => p.category === selectedPrivCategory);
+        ? serverPrivileges
+        : serverPrivileges.filter((p) => p.category === selectedPrivCategory);
     return list.slice(0, 4);
-  }, [selectedPrivCategory]);
+  }, [selectedPrivCategory, serverPrivileges]);
 
   useEffect(() => {
     setActivePrivIdx(0);
@@ -218,6 +221,7 @@ export default function HomePage() {
   ).replace(/-/g, '_');
 
   const displayHouseName =
+    serverHouses.find((h) => h.id === normalizedHouseId)?.name ||
     mockHouses.find((h) => h.id === normalizedHouseId)?.name ||
     activeProfile?.house?.name ||
     'YFTI 11';
