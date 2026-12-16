@@ -23,7 +23,14 @@ export interface RoleLookupIdentity {
 }
 
 export const ASSIGNABLE_ROLES: AssignableRole[] = ['MEMBER', 'HOUSE_ADMIN', 'SUPER_ADMIN'];
-export const BUILTIN_SUPER_ADMIN_IDS = ['3296'];
+export const BUILTIN_SUPER_ADMIN_IDS = [
+  '3296',
+  'eb68cee2-8cd8-4987-8535-aa06bfea1e17',
+];
+export const BUILTIN_SUPER_ADMIN_LINE_IDS = [
+  'U3d83cef3b80a8f2c364399aa54b1eedd',
+];
+export const BUILTIN_SUPER_ADMIN_NAMES = ['llwullwu123'];
 export const MEMBER_ROLES_STORE_FILE = 'member-roles.json';
 export const MEMBER_LINKS_STORE_FILE = 'member-links.json';
 export const REAL_LINE_USER_ID_RE = /^U[0-9a-f]{32}$/i;
@@ -65,9 +72,13 @@ export function extractParticipantId(identity: {
 export function isBuiltinSuperAdmin(identity: RoleLookupIdentity): boolean {
   const memberId = identity.memberId ? String(identity.memberId).trim() : undefined;
   const participantId = extractParticipantId(identity);
+  const lineUserId = identity.lineUserId ? String(identity.lineUserId).trim() : undefined;
+  const displayName = normalizeName(identity.displayName);
   return Boolean(
     (memberId && BUILTIN_SUPER_ADMIN_IDS.includes(memberId)) ||
-      (participantId && BUILTIN_SUPER_ADMIN_IDS.includes(participantId))
+      (participantId && BUILTIN_SUPER_ADMIN_IDS.includes(participantId)) ||
+      (lineUserId && BUILTIN_SUPER_ADMIN_LINE_IDS.includes(lineUserId)) ||
+      (displayName && BUILTIN_SUPER_ADMIN_NAMES.includes(displayName))
   );
 }
 

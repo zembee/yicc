@@ -494,26 +494,6 @@ export default function RegisterPage() {
                 </p>
               </div>
 
-              {/* Quick Sample Test Number */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1.5">
-                <p className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>ตัวอย่างเบอร์ในระบบสำหรับทดสอบ (คลิกเพื่อใส่):</span>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {['082-269-9962', '081-445-5678', '089-123-4567'].map((demoTel) => (
-                    <button
-                      key={demoTel}
-                      type="button"
-                      onClick={() => setPhoneNumber(demoTel)}
-                      className="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:border-[#1E2538] hover:text-[#1E2538] transition shadow-sm font-mono"
-                    >
-                      {demoTel}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <button
                 type="submit"
                 disabled={isLoading}

@@ -199,6 +199,7 @@ export const MemberApprovalList: React.FC = () => {
           isBuiltinSuperAdmin({
             memberId: app.id,
             lineUserId: app.line_user_id,
+            displayName: app.display_name,
             email: app.email,
           })
         ) {
@@ -628,6 +629,7 @@ export const MemberApprovalList: React.FC = () => {
                             isBuiltinSuperAdmin({
                               memberId: app.id,
                               lineUserId: app.line_user_id,
+                              displayName: app.display_name,
                               email: app.email,
                             })
                           }

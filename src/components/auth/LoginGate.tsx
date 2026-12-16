@@ -10,11 +10,7 @@ import {
   ShieldCheck,
   Phone,
   Clock,
-  ChevronDown,
-  ChevronUp,
   Sparkles,
-  User,
-  KeyRound,
 } from 'lucide-react';
 
 const StarDiamond: React.FC<{ className?: string; style?: React.CSSProperties }> = ({
@@ -38,7 +34,6 @@ export const LoginGate: React.FC<{ children: React.ReactNode }> = ({ children })
   const {
     profile,
     isLoading,
-    loginWithCredentials,
     loginWithLine,
     refetchProfile,
     isMockMode,
@@ -46,11 +41,6 @@ export const LoginGate: React.FC<{ children: React.ReactNode }> = ({ children })
   } = useLiffAuth();
 
   const [mounted, setMounted] = useState(false);
-  const [showPasswordLogin, setShowPasswordLogin] = useState(false);
-  const [username, setUsername] = useState('yfti11');
-  const [password, setPassword] = useState('yfti@11');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   React.useEffect(() => {
     setMounted(true);
@@ -241,19 +231,6 @@ export const LoginGate: React.FC<{ children: React.ReactNode }> = ({ children })
     );
   }
 
-  // Fallback handle password login
-  const handleLogin = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setIsSubmitting(true);
-    setErrorMessage(null);
-
-    const ok = loginWithCredentials(username, password);
-    if (!ok) {
-      setErrorMessage('ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
-    }
-    setIsSubmitting(false);
-  };
-
   const handleLineAuth = () => {
     if (isMockMode) {
       router.push('/register');
@@ -403,13 +380,6 @@ export const LoginGate: React.FC<{ children: React.ReactNode }> = ({ children })
             </p>
           </div>
 
-          {errorMessage && (
-            <div className="p-3.5 bg-rose-50 rounded-2xl flex items-center gap-2.5 text-xs text-rose-700 font-semibold">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
           {/* Primary Action 1: LINE Login Button */}
           <div className="space-y-2.5 pt-1">
             <button
@@ -439,58 +409,6 @@ export const LoginGate: React.FC<{ children: React.ReactNode }> = ({ children })
             <span>
               <strong className="text-[#161C2C]">สำหรับสมาชิกใหม่:</strong> หากยังไม่เคยผูกบัญชี ระบบจะให้ระบุเบอร์โทรศัพท์และยืนยัน OTP เพื่อเชื่อมต่อโปรไฟล์ทันที
             </span>
-          </div>
-
-          {/* Secondary Admin/Password Login Accordion */}
-          <div className="pt-3 border-t border-[#EFECE4]">
-            <button
-              type="button"
-              onClick={() => setShowPasswordLogin(!showPasswordLogin)}
-              className="w-full flex items-center justify-between text-xs font-bold text-slate-500 hover:text-[#161C2C] py-1 transition"
-            >
-              <span>เข้าสู่ระบบด้วย Username &amp; Password (Admin / Staff)</span>
-              {showPasswordLogin ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </button>
-
-            {showPasswordLogin && (
-              <form onSubmit={handleLogin} className="space-y-3 pt-3 animate-in fade-in duration-200">
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-600">ชื่อผู้ใช้งาน</label>
-                  <div className="relative">
-                    <User className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="yfti11 หรือ YFTI Admin"
-                      className="w-full pl-9 pr-3.5 py-2.5 bg-[#FAF8F4] rounded-xl text-xs font-medium text-[#161C2C] outline-none focus:ring-2 focus:ring-[#C5A059]/50"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-600">รหัสผ่าน</label>
-                  <div className="relative">
-                    <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="yfti@11"
-                      className="w-full pl-9 pr-3.5 py-2.5 bg-[#FAF8F4] rounded-xl text-xs font-medium text-[#161C2C] outline-none focus:ring-2 focus:ring-[#C5A059]/50"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-3 rounded-full bg-[#0D1321] hover:bg-[#18223A] text-[#ECD28E] font-bold text-xs transition disabled:opacity-50 shadow-sm"
-                >
-                  {isSubmitting ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วยรหัสผ่าน'}
-                </button>
-              </form>
-            )}
           </div>
         </div>
       </div>

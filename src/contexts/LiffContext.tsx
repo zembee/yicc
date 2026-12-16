@@ -5,6 +5,7 @@ import type { Liff } from '@line/liff';
 import { UserProfile } from '@/types';
 import { mockCurrentUser } from '@/lib/mockData';
 import { supabase } from '@/lib/supabase';
+import { isBuiltinSuperAdmin } from '@/lib/memberIdentity';
 
 interface LiffContextType {
   liff: Liff | null;
@@ -242,7 +243,12 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
               const withFixedPic: UserProfile =
                 fixedPic !== rawPic ? { ...parsed, picture_url: fixedPic } : parsed;
               const normalizedParsed: UserProfile =
-                String(withFixedPic.id) === '3296' && withFixedPic.role !== 'SUPER_ADMIN'
+                isBuiltinSuperAdmin({
+                  memberId: withFixedPic.id,
+                  lineUserId: withFixedPic.line_user_id,
+                  displayName: withFixedPic.display_name,
+                  email: withFixedPic.email,
+                }) && withFixedPic.role !== 'SUPER_ADMIN'
                   ? { ...withFixedPic, role: 'SUPER_ADMIN' }
                   : withFixedPic;
               const synced = syncProfileFromLocalApplications(normalizedParsed);
@@ -349,17 +355,11 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
             }
           } else {
-            const isOnRegister =
-              typeof window !== 'undefined' && window.location.pathname === '/register';
             const manuallyLoggedOut =
               typeof window !== 'undefined' &&
-              !isOnRegister &&
-              sessionStorage.getItem('yfti_logged_out') === '1';
+              localStorage.getItem('yfti_logged_out') === '1';
 
             if (!manuallyLoggedOut) {
-              if (typeof window !== 'undefined') {
-                sessionStorage.removeItem('yfti_logged_out');
-              }
               // Check server link store first, then Supabase profiles, then applications
               const restoredProfile =
                 (await syncLinkedProfileFromServer(lProfile.userId)) ||
@@ -367,15 +367,24 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 (await syncApplicationFromServer(lProfile.userId));
 
               if (!cancelled && restoredProfile) {
-                setProfile(restoredProfile);
+                const normalizedRestored: UserProfile =
+                  isBuiltinSuperAdmin({
+                    memberId: restoredProfile.id,
+                    lineUserId: restoredProfile.line_user_id,
+                    displayName: restoredProfile.display_name,
+                    email: restoredProfile.email,
+                  })
+                    ? { ...restoredProfile, role: 'SUPER_ADMIN' }
+                    : restoredProfile;
+                setProfile(normalizedRestored);
                 setIsRegistered(true);
                 if (typeof window !== 'undefined') {
-                  localStorage.setItem('yfti_auth_session', JSON.stringify(restoredProfile));
+                  localStorage.setItem('yfti_auth_session', JSON.stringify(normalizedRestored));
                 }
                 if (
-                  restoredProfile.role !== 'PENDING' &&
-                  restoredProfile.approval_status !== 'PENDING' &&
-                  restoredProfile.approval_status !== 'REJECTED'
+                  normalizedRestored.role !== 'PENDING' &&
+                  normalizedRestored.approval_status !== 'PENDING' &&
+                  normalizedRestored.approval_status !== 'REJECTED'
                 ) {
                   syncLineRichMenu(lProfile.userId, 'link');
                 }
@@ -423,6 +432,8 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProfile(authUser);
       setIsRegistered(true);
       if (typeof window !== 'undefined') {
+        localStorage.removeItem('yfti_logged_out');
+        sessionStorage.removeItem('yfti_logged_out');
         localStorage.setItem('yfti_auth_session', JSON.stringify(authUser));
       }
       syncLineRichMenu(authUser.line_user_id, 'link');
@@ -432,13 +443,23 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchProfile = (user: UserProfile) => {
-    const resolvedUser: UserProfile =
+    const withLineId: UserProfile =
       !REAL_LINE_USER_ID_RE.test(user.line_user_id) && lineProfile?.userId
         ? { ...user, line_user_id: lineProfile.userId }
         : user;
+    const resolvedUser: UserProfile =
+      isBuiltinSuperAdmin({
+        memberId: withLineId.id,
+        lineUserId: withLineId.line_user_id,
+        displayName: withLineId.display_name,
+        email: withLineId.email,
+      }) && withLineId.role !== 'SUPER_ADMIN'
+        ? { ...withLineId, role: 'SUPER_ADMIN' }
+        : withLineId;
     setProfile(resolvedUser);
     setIsRegistered(true);
     if (typeof window !== 'undefined') {
+      localStorage.removeItem('yfti_logged_out');
       sessionStorage.removeItem('yfti_logged_out');
       localStorage.setItem('yfti_auth_session', JSON.stringify(resolvedUser));
     }
@@ -547,6 +568,7 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
     setIsRegistered(false);
     if (typeof window !== 'undefined') {
+      localStorage.setItem('yfti_logged_out', '1');
       sessionStorage.setItem('yfti_logged_out', '1');
       localStorage.removeItem('yfti_auth_session');
       if (activeLineUserId) {
@@ -564,10 +586,18 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch {}
       }
     }
+    // In external browsers (outside the LINE app), also sign out of LIFF so the user can switch LINE accounts.
+    if (liffObject && liffObject.isLoggedIn() && !liffObject.isInClient()) {
+      try {
+        liffObject.logout();
+        setLineProfile(null);
+      } catch {}
+    }
   };
 
   const loginWithLine = () => {
     if (typeof window !== 'undefined') {
+      localStorage.removeItem('yfti_logged_out');
       sessionStorage.removeItem('yfti_logged_out');
     }
     if (liffObject) {
