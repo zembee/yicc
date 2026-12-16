@@ -13,6 +13,7 @@ import {
   Clock,
   ShieldAlert,
   QrCode,
+  ChevronRight,
 } from 'lucide-react';
 
 export default function PrivilegeDetailPage() {
@@ -284,6 +285,46 @@ export default function PrivilegeDetailPage() {
               </span>
             </div>
           </div>
+
+          {/* Provider Profile Card (if privilege was offered by a YFTI member) */}
+          {privilege.provider && (
+            <Link
+              href={`/directory/${privilege.provider.member_id}`}
+              className="flex items-center justify-between gap-3 p-4 rounded-[22px] bg-white shadow-[0_6px_20px_rgba(13,19,33,0.05)] border border-[#EFE2C2] hover:border-[#C59B38] transition group"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={
+                    privilege.provider.picture_url ||
+                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+                      privilege.provider.display_name
+                    )}`
+                  }
+                  alt={privilege.provider.display_name}
+                  className="w-12 h-12 rounded-full object-cover ring-2 ring-[#DFC27D]/70 shrink-0 bg-slate-100"
+                />
+                <div className="min-w-0 space-y-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#9A742B] block">
+                    มอบสิทธิพิเศษโดยสมาชิก
+                  </span>
+                  <p className="text-sm font-extrabold text-[#161C2C] truncate group-hover:text-[#9A742B] transition-colors">
+                    {privilege.provider.display_name}
+                  </p>
+                  {(privilege.provider.position || privilege.provider.company_name) && (
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {[privilege.provider.position, privilege.provider.company_name]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#9A742B] shrink-0">
+                <span>ดูโปรไฟล์</span>
+                <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </Link>
+          )}
 
           {/* Borderless Main Content Card */}
           <div className="bg-white rounded-[24px] p-5 sm:p-7 shadow-[0_6px_24px_rgba(13,19,33,0.055)] space-y-5">

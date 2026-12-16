@@ -167,6 +167,7 @@ export interface Mission {
   reward_points: number;
   reward_xp: number;
   is_active: boolean;
+  expires_at?: string;
   status?: SubmissionStatus | 'NOT_STARTED';
   submission?: MissionSubmission;
 }
@@ -264,6 +265,14 @@ export type PrivilegeCategory =
   | 'Travel'
   | 'Lifestyle';
 
+export interface PrivilegeProvider {
+  member_id: string;
+  display_name: string;
+  company_name?: string;
+  position?: string;
+  picture_url?: string;
+}
+
 export interface PrivilegeItem {
   id: string;
   title: string;
@@ -277,6 +286,7 @@ export interface PrivilegeItem {
   conditions: string[];
   how_to_use: string[];
   is_featured?: boolean;
+  provider?: PrivilegeProvider;
 }
 
 export type NotificationCategory = 'general' | 'chat';

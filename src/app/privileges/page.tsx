@@ -375,11 +375,28 @@ function PrivilegesContent() {
                 </div>
 
                 <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-0.5">
+                  <div className="space-y-1">
                     <h3 className="text-xs sm:text-sm font-extrabold text-[#161C2C] line-clamp-1 group-hover:text-[#9A742B] transition-colors">
                       {priv.title}
                     </h3>
                     <p className="text-[11px] text-slate-500 truncate">{priv.merchant}</p>
+                    {priv.provider && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <img
+                          src={
+                            priv.provider.picture_url ||
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+                              priv.provider.display_name
+                            )}`
+                          }
+                          alt={priv.provider.display_name}
+                          className="w-4 h-4 rounded-full object-cover ring-1 ring-[#DFC27D]/60 shrink-0"
+                        />
+                        <span className="text-[10px] font-semibold text-[#8A6516] truncate">
+                          โดย {priv.provider.display_name}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Satin Champagne Gold Pill Redeem CTA */}

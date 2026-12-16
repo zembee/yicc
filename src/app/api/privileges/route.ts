@@ -1,9 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { mockPrivileges } from '@/lib/mockData';
-import { PrivilegeItem } from '@/types';
+import { PrivilegeItem, PrivilegeProvider } from '@/types';
 import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
 
+export const dynamic = 'force-dynamic';
+
 const STORE_FILE = 'privileges.json';
+
+function normalizeProvider(raw: unknown): PrivilegeProvider | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Partial<PrivilegeProvider>;
+  const memberId = obj.member_id ? String(obj.member_id).trim() : '';
+  const displayName = obj.display_name ? String(obj.display_name).trim() : '';
+  if (!memberId || !displayName) return undefined;
+  return {
+    member_id: memberId,
+    display_name: displayName,
+    company_name: obj.company_name ? String(obj.company_name).trim() : undefined,
+    position: obj.position ? String(obj.position).trim() : undefined,
+    picture_url: obj.picture_url ? String(obj.picture_url).trim() : undefined,
+  };
+}
 
 async function loadPrivileges(): Promise<PrivilegeItem[]> {
   const stored = await readCloudJsonStore<PrivilegeItem[] | null>(STORE_FILE, null);
@@ -46,6 +63,7 @@ export async function POST(req: NextRequest) {
         ? body.how_to_use
         : ['กดปุ่ม "แลก Point" เพื่อรับรหัส QR / Barcode', 'แสดงรหัสแก่พนักงานก่อนชำระเงิน'],
       is_featured: Boolean(body.is_featured),
+      ...(normalizeProvider(body.provider) ? { provider: normalizeProvider(body.provider) } : {}),
     };
 
     const next = [newItem, ...privileges];
@@ -79,6 +97,10 @@ export async function PATCH(req: NextRequest) {
         body.points_required !== undefined
           ? Number(body.points_required)
           : privileges[idx].points_required,
+      provider:
+        body.provider !== undefined
+          ? normalizeProvider(body.provider)
+          : privileges[idx].provider,
     };
 
     privileges[idx] = updated;

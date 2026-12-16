@@ -13,6 +13,7 @@ import {
   X,
   CheckCircle2,
   EyeOff,
+  CalendarClock,
 } from 'lucide-react';
 
 const EMPTY_FORM = {
@@ -21,8 +22,26 @@ const EMPTY_FORM = {
   description: '',
   reward_points: '50',
   reward_xp: '150',
+  expires_at: '',
   is_active: true,
 };
+
+function formatThaiDate(isoDate?: string): string {
+  if (!isoDate) return '';
+  const d = new Date(`${isoDate.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString('th-TH', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function isExpiredDate(isoDate?: string): boolean {
+  if (!isoDate) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return isoDate.slice(0, 10) < today;
+}
 
 export const MissionManager: React.FC<{ onCountChange?: (count: number) => void }> = ({
   onCountChange,
@@ -68,6 +87,7 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
       description: item.description,
       reward_points: String(item.reward_points ?? 50),
       reward_xp: String(item.reward_xp ?? 150),
+      expires_at: item.expires_at ? item.expires_at.slice(0, 10) : '',
       is_active: item.is_active !== false,
     });
     setIsModalOpen(true);
@@ -89,6 +109,7 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
         description: form.description.trim(),
         reward_points: Number(form.reward_points) || 0,
         reward_xp: Number(form.reward_xp) || 0,
+        expires_at: form.expires_at.trim(),
         is_active: form.is_active,
       };
 
@@ -202,11 +223,12 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
         <div className="space-y-2.5">
           {missions.map((item) => {
             const isActive = item.is_active !== false;
+            const expired = isExpiredDate(item.expires_at);
             return (
               <div
                 key={item.id}
                 className={`p-3.5 rounded-xl border transition space-y-2 ${
-                  isActive
+                  isActive && !expired
                     ? 'border-slate-200 bg-slate-50/70'
                     : 'border-slate-200/70 bg-slate-100/60 opacity-75'
                 }`}
@@ -219,12 +241,18 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
                       </h4>
                       <span
                         className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          isActive
+                          expired
+                            ? 'bg-rose-100 text-rose-700'
+                            : isActive
                             ? 'bg-emerald-100 text-emerald-700'
                             : 'bg-slate-200 text-slate-600'
                         }`}
                       >
-                        {isActive ? (
+                        {expired ? (
+                          <>
+                            <CalendarClock className="w-3 h-3" /> หมดอายุแล้ว
+                          </>
+                        ) : isActive ? (
                           <>
                             <CheckCircle2 className="w-3 h-3" /> เปิดใช้งาน
                           </>
@@ -234,6 +262,18 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
                           </>
                         )}
                       </span>
+                      {item.expires_at && (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            expired
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          <CalendarClock className="w-3 h-3" />
+                          หมดเขต {formatThaiDate(item.expires_at)}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
                   </div>
@@ -365,6 +405,19 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-[#1E2538] focus:bg-white focus:outline-none focus:border-[#C59B38] font-mono"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  วันหมดอายุภารกิจ{' '}
+                  <span className="font-normal text-slate-400">(ไม่ระบุ = ไม่มีวันหมดอายุ)</span>
+                </label>
+                <input
+                  type="date"
+                  value={form.expires_at}
+                  onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-[#1E2538] focus:bg-white focus:outline-none focus:border-[#C59B38]"
+                />
               </div>
 
               <label className="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">

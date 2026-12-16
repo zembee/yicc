@@ -13,6 +13,20 @@ async function loadMissions(): Promise<Mission[]> {
   return [...mockMissions];
 }
 
+function isMissionExpired(expiresAt?: string): boolean {
+  if (!expiresAt) return false;
+  const trimmed = expiresAt.trim();
+  if (!trimmed) return false;
+  // Compare YYYY-MM-DD in Asia/Bangkok timezone
+  const todayBkk = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  return trimmed.slice(0, 10) < todayBkk;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const id = req.nextUrl.searchParams.get('id')?.trim();
@@ -24,7 +38,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ mission });
     }
 
-    const result = activeOnly ? missions.filter((m) => m.is_active !== false) : missions;
+    const result = activeOnly
+      ? missions.filter((m) => m.is_active !== false && !isMissionExpired(m.expires_at))
+      : missions;
     return NextResponse.json({ missions: result });
   } catch (error) {
     console.error('GET /api/missions error:', error);
@@ -43,6 +59,7 @@ export async function POST(req: NextRequest) {
     }
 
     const missions = await loadMissions();
+    const expiresAt = body.expires_at?.trim() || undefined;
     const newItem: Mission = {
       id: body.id?.trim() || `mission-${Date.now()}`,
       title: body.title.trim(),
@@ -50,6 +67,7 @@ export async function POST(req: NextRequest) {
       reward_points: Math.max(0, Number(body.reward_points) || 0),
       reward_xp: Math.max(0, Number(body.reward_xp) || 0),
       is_active: body.is_active !== undefined ? Boolean(body.is_active) : true,
+      ...(expiresAt ? { expires_at: expiresAt } : {}),
       status: 'NOT_STARTED',
     };
 
@@ -92,6 +110,10 @@ export async function PATCH(req: NextRequest) {
           ? Math.max(0, Number(body.reward_xp) || 0)
           : current.reward_xp,
       is_active: body.is_active !== undefined ? Boolean(body.is_active) : current.is_active,
+      expires_at:
+        body.expires_at !== undefined
+          ? body.expires_at.trim() || undefined
+          : current.expires_at,
     };
 
     missions[idx] = updated;
