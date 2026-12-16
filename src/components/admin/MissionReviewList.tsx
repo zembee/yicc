@@ -8,9 +8,12 @@ import { Check, X, Clock, Image as ImageIcon, Calendar, GraduationCap, ExternalL
 import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
 
-export const MissionReviewList: React.FC = () => {
+export const MissionReviewList: React.FC<{ onPendingCountChange?: (count: number) => void }> = ({
+  onPendingCountChange,
+}) => {
   const [submissions, setSubmissions] = useState<MissionSubmission[]>([]);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,17 +28,26 @@ export const MissionReviewList: React.FC = () => {
     };
   }, []);
 
-  const handleAction = (id: string, newStatus: 'APPROVED' | 'REJECTED') => {
+  const handleAction = async (id: string, newStatus: 'APPROVED' | 'REJECTED') => {
     const reviewedAt = new Date().toISOString();
+    setActionError(null);
     setSubmissions((prev) =>
       prev.map((sub) => (sub.id === id ? { ...sub, status: newStatus } : sub))
     );
-    void upsertCollection('mission-submissions', [
+    const ok = await upsertCollection('mission-submissions', [
       { id, status: newStatus, reviewed_at: reviewedAt } as unknown as MissionSubmission,
     ]);
+    if (!ok) {
+      setSubmissions((prev) => prev.map((sub) => (sub.id === id ? { ...sub, status: 'PENDING' } : sub)));
+      setActionError('บันทึกผลการตรวจไม่สำเร็จ กรุณาเข้าสู่ระบบผู้ดูแลอีกครั้งแล้วลองใหม่');
+    }
   };
 
   const pendingList = submissions.filter((s) => s.status === 'PENDING');
+
+  useEffect(() => {
+    onPendingCountChange?.(pendingList.length);
+  }, [pendingList.length, onPendingCountChange]);
 
   return (
     <div className="space-y-3.5">
@@ -45,6 +57,10 @@ export const MissionReviewList: React.FC = () => {
           คำขอตรวจภารกิจรออนุมัติ ({pendingList.length})
         </h3>
       </div>
+
+      {actionError && (
+        <div className="rounded-xl bg-rose-50 text-rose-700 text-xs font-bold p-3">{actionError}</div>
+      )}
 
       {pendingList.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-5 text-center text-slate-500 text-xs shadow-sm">
