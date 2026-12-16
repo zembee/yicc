@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLiffAuth } from '@/contexts/LiffContext';
 import { yftiParticipants } from '@/lib/mockData';
@@ -646,7 +647,8 @@ export default function AdminPage() {
 
       {/* Slip Image Preview Modal */}
       {previewSlipUrl && (
-        <div
+        <ModalPortal>
+<div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
           onClick={() => setPreviewSlipUrl(null)}
         >
@@ -665,6 +667,7 @@ export default function AdminPage() {
             <img src={previewSlipUrl} alt="สลิปโอนเงิน" className="w-full max-h-[75vh] object-contain bg-slate-900" />
           </div>
         </div>
+</ModalPortal>
       )}
 
       <QrScannerModal

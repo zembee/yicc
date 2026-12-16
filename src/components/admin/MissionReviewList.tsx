@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import Link from 'next/link';
 import { MissionSubmission } from '@/types';
 import { fetchCollection, upsertCollection } from '@/lib/collectionsClient';
@@ -180,6 +181,7 @@ export const MissionReviewList: React.FC<{ onPendingCountChange?: (count: number
 
       {/* Lightbox Modal */}
       {selectedImage && (
+        <ModalPortal>
         <div
           onClick={() => setSelectedImage(null)}
           className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4 cursor-pointer backdrop-blur-sm"
@@ -193,6 +195,7 @@ export const MissionReviewList: React.FC<{ onPendingCountChange?: (count: number
             <p className="text-center text-xs text-white/80 mt-2 font-medium">แตะที่ใดก็ได้เพื่อปิด</p>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import Link from 'next/link';
 import { EventItem, EventRegistrationFieldConfig, EventStatus } from '@/types';
 import { useLiffAuth } from '@/contexts/LiffContext';
@@ -287,7 +288,8 @@ export const EventManager: React.FC<{ onCountChange?: (count: number) => void }>
       </div>
 
       {isModalOpen && (
-        <div
+        <ModalPortal>
+<div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           onClick={() => setIsModalOpen(false)}
         >
@@ -593,6 +595,7 @@ export const EventManager: React.FC<{ onCountChange?: (count: number) => void }>
             </form>
           </div>
         </div>
+</ModalPortal>
       )}
       <QrScannerModal
         isOpen={Boolean(scannerEvent)}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { Mission } from '@/types';
 import {
   Target,
@@ -325,7 +326,8 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div
+        <ModalPortal>
+<div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
           onClick={() => setIsModalOpen(false)}
         >
@@ -449,6 +451,7 @@ export const MissionManager: React.FC<{ onCountChange?: (count: number) => void 
             </form>
           </div>
         </div>
+</ModalPortal>
       )}
     </div>
   );

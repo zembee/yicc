@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import Link from 'next/link';
 import { PrivilegeItem, PrivilegeProvider } from '@/types';
 import { useLiffAuth } from '@/contexts/LiffContext';
@@ -441,7 +442,8 @@ export const PrivilegeManager: React.FC<{ onCountChange?: (count: number) => voi
       </div>
 
       {isModalOpen && (
-        <div
+        <ModalPortal>
+<div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           onClick={() => setIsModalOpen(false)}
         >
@@ -698,6 +700,7 @@ export const PrivilegeManager: React.FC<{ onCountChange?: (count: number) => voi
             </form>
           </div>
         </div>
+</ModalPortal>
       )}
       </div>
 

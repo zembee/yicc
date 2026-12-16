@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { EventItem } from '@/types';
 import { useLiffAuth } from '@/contexts/LiffContext';
@@ -282,7 +283,8 @@ export const QrScannerModal: React.FC<Props> = ({
     : checkins;
 
   return (
-    <div
+    <ModalPortal>
+<div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#212542]/70 backdrop-blur-md"
       onClick={onClose}
     >
@@ -498,5 +500,6 @@ export const QrScannerModal: React.FC<Props> = ({
         )}
       </div>
     </div>
+</ModalPortal>
   );
 };
