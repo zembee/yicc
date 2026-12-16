@@ -291,8 +291,17 @@ export const WebLoginModal: React.FC<WebLoginModalProps> = ({ isOpen, onClose })
                           xp_balance: 1200,
                           attendance_rate: 90,
                         };
-                        switchProfile(userObj);
-                        onClose();
+                        // Dev-only server session for this member (the endpoint is disabled in production).
+                        fetch('/api/auth/dev-session', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ memberId: String(p.id) }),
+                        })
+                          .catch(() => {})
+                          .finally(() => {
+                            switchProfile(userObj);
+                            onClose();
+                          });
                       }}
                       className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#FAF8F4] text-left transition"
                     >

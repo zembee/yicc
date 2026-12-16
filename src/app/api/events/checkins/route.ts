@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/serverSession';
 import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,8 @@ export interface EventCheckinRecord {
 const STORE_FILE = 'event-checkins.json';
 
 export async function GET(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const eventId = req.nextUrl.searchParams.get('eventId')?.trim();
     const sessionId = req.nextUrl.searchParams.get('sessionId')?.trim();
@@ -41,6 +44,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const body = (await req.json()) as Partial<EventCheckinRecord>;
     const eventId = body.eventId ? String(body.eventId).trim() : '';

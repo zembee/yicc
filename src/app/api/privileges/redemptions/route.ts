@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { isAdminRole, requireAdmin, requireMember } from '@/lib/serverSession';
 
 export interface PrivilegeRedemptionRecord {
   id: string;
@@ -29,6 +30,8 @@ function normalizeCode(raw: string): string {
 }
 
 export async function GET(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   const codeParam = req.nextUrl.searchParams.get('code');
   const redemptions = await loadRedemptions();
 
@@ -42,6 +45,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = requireMember(req);
+  if (auth.error) return auth.error;
   try {
     const body = (await req.json()) as Partial<PrivilegeRedemptionRecord>;
     const code = body.code ? normalizeCode(body.code) : '';
@@ -63,7 +68,8 @@ export async function POST(req: NextRequest) {
       merchant: body.merchant?.trim() || 'YFTI Partner',
       discountLabel: body.discountLabel?.trim() || undefined,
       points: Number(body.points) || 0,
-      memberId: body.memberId,
+      // Members redeem for themselves; only admins may record on someone else's behalf.
+      memberId: isAdminRole(auth.session.role) ? body.memberId : auth.session.memberId,
       memberName: body.memberName?.trim() || 'สมาชิก Young FTI 11',
       redeemedAt: body.redeemedAt || new Date().toLocaleString('th-TH'),
       status: 'ACTIVE',
@@ -81,6 +87,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const body = (await req.json()) as { code?: string; verifiedBy?: string };
     const code = body.code ? normalizeCode(body.code) : '';

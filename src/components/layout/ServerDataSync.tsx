@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLiffAuth } from '@/contexts/LiffContext';
 import { hydrateMemberData } from '@/lib/userDataSync';
+import { SESSION_READY_EVENT } from '@/contexts/LiffContext';
 
 const MAX_WAIT_MS = 1500;
 
@@ -26,7 +27,15 @@ export const ServerDataSync: React.FC<{ children: React.ReactNode }> = ({ childr
       clearTimeout(timer);
       finish();
     });
-    return () => clearTimeout(timer);
+    // Re-pull once the server session is (re)established: the first pull may have run before it existed.
+    const onSessionReady = () => {
+      void hydrateMemberData(profileId);
+    };
+    window.addEventListener(SESSION_READY_EVENT, onSessionReady);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(SESSION_READY_EVENT, onSessionReady);
+    };
   }, [profileId]);
 
   if (profileId && readyFor !== profileId) return null;

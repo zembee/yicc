@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/serverSession';
 import { mockMissions } from '@/lib/mockData';
 import { Mission } from '@/types';
 import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
@@ -49,6 +50,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const body = (await req.json()) as Partial<Mission>;
     if (!body.title?.trim() || !body.description?.trim()) {
@@ -84,6 +87,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const body = (await req.json()) as Partial<Mission> & { id?: string };
     if (!body.id) {
@@ -129,6 +134,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const id = req.nextUrl.searchParams.get('id')?.trim();
     if (!id) {

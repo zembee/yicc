@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { linkRichMenuToUser, unlinkRichMenuFromUser } from '@/lib/lineRichMenu';
+import { getSession, isAdminRole } from '@/lib/serverSession';
 
 const REAL_LINE_USER_ID_RE = /^U[0-9a-f]{32}$/i;
 
@@ -11,6 +12,14 @@ export async function POST(req: NextRequest) {
 
     if (!lineUserId || !action || (action !== 'link' && action !== 'unlink')) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    // Only the LINE user themself (verified session) or an admin may change a user's rich menu.
+    const session = getSession(req);
+    const allowed =
+      session && (session.lineUserId === lineUserId || isAdminRole(session.role));
+    if (!allowed) {
+      return NextResponse.json({ ok: true, skipped: true, reason: 'unauthorized' });
     }
 
     if (!REAL_LINE_USER_ID_RE.test(lineUserId)) {

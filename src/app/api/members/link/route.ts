@@ -12,6 +12,17 @@ import {
   normalizePhone,
   resolveAuthoritativeRole,
 } from '@/lib/memberIdentity';
+import {
+  BUILTIN_SUPER_ADMIN_LINE_IDS,
+} from '@/lib/memberIdentity';
+import {
+  isAdminRole,
+  isMemberSwitcherEnabled,
+  isPrivilegedMemberId,
+  requireSignedIn,
+  resolveLineIdentity,
+  setSessionCookie,
+} from '@/lib/serverSession';
 
 export const dynamic = 'force-dynamic';
 
@@ -121,11 +132,24 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = requireSignedIn(req);
+    if (auth.error) return auth.error;
+    const session = auth.session;
+    const actorIsAdmin = isAdminRole(session.role);
+
     const body = (await req.json()) as StoredMemberLink;
     const lineUserId = body?.line_user_id?.trim();
 
     if (!lineUserId || !body?.display_name) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    // A member can only link their own verified LINE account (dev sessions have no LINE id).
+    const ownsLineId = session.lineUserId
+      ? session.lineUserId === lineUserId
+      : isMemberSwitcherEnabled();
+    if (!ownsLineId && !actorIsAdmin) {
+      return NextResponse.json({ error: 'ไม่สามารถผูกบัญชี LINE อื่นได้' }, { status: 403 });
     }
 
     const now = new Date().toISOString();
@@ -143,6 +167,39 @@ export async function POST(req: NextRequest) {
 
     const normalizedInputPhone = normalizePhone(body.phone_number);
 
+    const targetMemberId = participantId || String(body.id || '');
+    if (!actorIsAdmin && targetMemberId) {
+      // Never let one LINE account take over a member already bound to another real LINE account.
+      const takenByOther = links.some(
+        (l) =>
+          (String(l.id) === targetMemberId || String(l.participant_id || '') === targetMemberId) &&
+          l.line_user_id !== lineUserId &&
+          REAL_LINE_USER_ID_RE.test(l.line_user_id)
+      );
+      if (takenByOther) {
+        return NextResponse.json(
+          { error: 'สมาชิกนี้ถูกผูกกับบัญชี LINE อื่นแล้ว กรุณาติดต่อผู้ดูแลระบบ' },
+          { status: 409 }
+        );
+      }
+      // Privileged members (admins) can only be claimed by their known LINE account.
+      if (await isPrivilegedMemberId(targetMemberId)) {
+        const knownLine =
+          BUILTIN_SUPER_ADMIN_LINE_IDS.includes(lineUserId) ||
+          roleRecords.some(
+            (r) =>
+              r.line_user_id === lineUserId &&
+              (String(r.member_id || '') === targetMemberId || String(r.participant_id || '') === targetMemberId)
+          );
+        if (!knownLine) {
+          return NextResponse.json(
+            { error: 'บัญชีนี้มีสิทธิ์ผู้ดูแลระบบ กรุณาติดต่อ Super Admin เพื่อผูกบัญชี' },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     // Resolve authoritative role (e.g. if Super Admin already promoted this member)
     const resolvedRole =
       resolveAuthoritativeRole(
@@ -151,11 +208,8 @@ export async function POST(req: NextRequest) {
           memberId: body.id,
           participantId,
           lineUserId,
-          phoneNumber: body.phone_number,
-          displayName: body.display_name,
-          email: body.email,
         },
-        body.role
+        null
       ) || 'MEMBER';
 
     const existingIdx = links.findIndex((l) => l.line_user_id === lineUserId);
@@ -165,7 +219,7 @@ export async function POST(req: NextRequest) {
       participant_id: participantId || body.participant_id,
       line_user_id: lineUserId,
       role: body.role === 'PENDING' ? 'PENDING' : resolvedRole,
-      approval_status: body.approval_status || 'APPROVED',
+      approval_status: body.approval_status === 'PENDING' ? 'PENDING' : 'APPROVED',
       linked_at: existingIdx >= 0 ? links[existingIdx].linked_at || now : now,
       updated_at: now,
     };
@@ -286,7 +340,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true, profile: record, supabaseSaved });
+    const res = NextResponse.json({ ok: true, profile: record, supabaseSaved });
+    // Refresh the caller's own session so it carries the newly linked member id and role.
+    if (session.lineUserId === lineUserId) {
+      const identity = await resolveLineIdentity(lineUserId);
+      setSessionCookie(res, { sub: lineUserId, lineUserId, ...identity });
+    }
+    return res;
   } catch (error) {
     console.error('POST /api/members/link error:', error);
     return NextResponse.json(

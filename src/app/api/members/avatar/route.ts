@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAdminRole, requireSignedIn } from '@/lib/serverSession';
 import {
   getSupabaseStorageClient,
   readCloudJsonStore,
@@ -69,6 +70,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = requireSignedIn(req);
+  if (auth.error) return auth.error;
+  const actorIsAdmin = isAdminRole(auth.session.role);
   try {
     const contentType = req.headers.get('content-type') || '';
 
@@ -89,6 +93,11 @@ export async function POST(req: NextRequest) {
 
       memberId = typeof rawMemberId === 'string' ? rawMemberId.trim() || undefined : undefined;
       lineUserId = typeof rawLineUserId === 'string' ? rawLineUserId.trim() || undefined : undefined;
+      // Members can only change their own picture: identity comes from the session, not the request.
+      if (!actorIsAdmin) {
+        memberId = auth.session.memberId;
+        lineUserId = auth.session.lineUserId;
+      }
       displayName = typeof rawDisplayName === 'string' ? rawDisplayName.trim() || undefined : undefined;
 
       if (!memberId && !lineUserId) {
@@ -164,6 +173,10 @@ export async function POST(req: NextRequest) {
 
       memberId = body.memberId ? String(body.memberId).trim() : undefined;
       lineUserId = body.lineUserId?.trim();
+      if (!actorIsAdmin) {
+        memberId = auth.session.memberId;
+        lineUserId = auth.session.lineUserId;
+      }
       displayName = body.displayName?.trim();
       const candidateUrl = body.pictureUrl?.trim() || '';
 

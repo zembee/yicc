@@ -3,6 +3,13 @@ import { createClient } from '@supabase/supabase-js';
 import { UserProfile } from '@/types';
 import { linkRichMenuToUser, unlinkRichMenuFromUser } from '@/lib/lineRichMenu';
 import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import {
+  getSession,
+  isAdminRole,
+  isMemberSwitcherEnabled,
+  requireAdmin,
+  requireSignedIn,
+} from '@/lib/serverSession';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +57,12 @@ function normalizeRowToApplication(row: any): StoredMemberApplication {
 export async function GET(req: NextRequest) {
   try {
     const lineUserId = req.nextUrl.searchParams.get('lineUserId')?.trim();
+    // Own application by LINE id, or the full list for admins only.
+    const session = getSession(req);
+    const isAdmin = Boolean(session && isAdminRole(session.role));
+    if (!isAdmin && (!lineUserId || session?.lineUserId !== lineUserId)) {
+      return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบเท่านั้น' }, { status: session ? 403 : 401 });
+    }
     const [localApps, meta] = await Promise.all([
       readCloudJsonStore<StoredMemberApplication[]>(STORE_FILE, []),
       readCloudJsonStore<ApplicationsMeta>(META_FILE, {}),
@@ -121,10 +134,22 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = requireSignedIn(req);
+    if (auth.error) return auth.error;
     const body = (await req.json()) as StoredMemberApplication;
     if (!body?.line_user_id || !body?.display_name) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
+    // An applicant may only apply for their own verified LINE account.
+    const ownsLineId = auth.session.lineUserId
+      ? auth.session.lineUserId === body.line_user_id
+      : isMemberSwitcherEnabled();
+    if (!ownsLineId && !isAdminRole(auth.session.role)) {
+      return NextResponse.json({ error: 'ไม่สามารถสมัครแทนบัญชี LINE อื่นได้' }, { status: 403 });
+    }
+    // Applicants can never grant themselves a role or approval.
+    body.role = 'PENDING';
+    body.approval_status = 'PENDING';
 
     const now = new Date().toISOString();
     const applications = await readCloudJsonStore<StoredMemberApplication[]>(STORE_FILE, []);
@@ -200,6 +225,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const body = (await req.json()) as {
       lineUserId?: string;
@@ -276,7 +303,9 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
   try {
     const now = new Date().toISOString();
     const applications = await readCloudJsonStore<StoredMemberApplication[]>(STORE_FILE, []);

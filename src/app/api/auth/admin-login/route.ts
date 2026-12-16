@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash, timingSafeEqual } from 'crypto';
+import { isSessionConfigured, setSessionCookie } from '@/lib/serverSession';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' }, { status: 401 });
   }
 
-  return NextResponse.json({
+  if (!isSessionConfigured()) {
+    return NextResponse.json({ ok: false, error: 'SESSION_SECRET is not configured' }, { status: 503 });
+  }
+  const res = NextResponse.json({
     ok: true,
     profile: {
       id: 'admin',
@@ -42,4 +46,6 @@ export async function POST(req: NextRequest) {
       role: 'SUPER_ADMIN',
     },
   });
+  setSessionCookie(res, { sub: 'admin', memberId: 'admin', role: 'SUPER_ADMIN' });
+  return res;
 }

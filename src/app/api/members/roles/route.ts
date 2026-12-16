@@ -17,6 +17,7 @@ import {
   resolveAuthoritativeRole,
 } from '@/lib/memberIdentity';
 import { StoredMemberLink } from '@/app/api/members/link/route';
+import { getSession, isAdminRole, requireAdmin } from '@/lib/serverSession';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,25 +31,6 @@ function getSupabaseServerClient() {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key || url.includes('mock-yicc')) return null;
   return createClient(url, key);
-}
-
-function isActorSuperAdmin(
-  records: MemberRoleRecord[],
-  actor: {
-    memberId?: string;
-    participantId?: string;
-    lineUserId?: string;
-    phoneNumber?: string;
-    displayName?: string;
-    email?: string;
-    role?: string;
-  }
-): boolean {
-  if (isBuiltinSuperAdmin(actor)) return true;
-  const record = findMemberRoleRecord(records, actor);
-  if (record) return record.role === 'SUPER_ADMIN';
-  // Fallback: session marked SUPER_ADMIN (e.g. credential login) when no record exists yet
-  return actor.role === 'SUPER_ADMIN';
 }
 
 export async function GET(req: NextRequest) {
@@ -97,6 +79,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ role, record: match });
     }
 
+    // The full role list is admin-only.
+    const session = getSession(req);
+    if (!session || !isAdminRole(session.role)) {
+      return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบเท่านั้น' }, { status: session ? 403 : 401 });
+    }
     return NextResponse.json({ roles: records });
   } catch (error) {
     console.error('GET /api/members/roles error:', error);
@@ -105,6 +92,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  // Only Super Admins may assign roles, as proven by the server session (not client-sent "actor" fields).
+  const auth = requireAdmin(req, { superOnly: true });
+  if (auth.error) return auth.error;
   try {
     const body = (await req.json()) as {
       memberId?: string;
@@ -148,11 +138,6 @@ export async function PATCH(req: NextRequest) {
       readCloudJsonStore<StoredMemberLink[]>(MEMBER_LINKS_STORE_FILE, []),
     ]);
 
-    // Only Super Admins may assign roles
-    const actor = body.actor || {};
-    if (!isActorSuperAdmin(records, actor)) {
-      return NextResponse.json({ error: 'เฉพาะ Super Admin เท่านั้นที่แต่งตั้งสิทธิ์ได้' }, { status: 403 });
-    }
 
     if (
       isBuiltinSuperAdmin({ memberId, participantId, lineUserId: rawLineUserId, email: body.email }) &&
@@ -198,7 +183,7 @@ export async function PATCH(req: NextRequest) {
       display_name: displayName || existing?.display_name,
       role,
       updated_at: now,
-      updated_by: actor.displayName || actor.memberId || actor.lineUserId,
+      updated_by: auth.session.memberId || auth.session.lineUserId || auth.session.sub,
     };
 
     const next = existing ? records.map((r) => (r === existing ? record : r)) : [record, ...records];

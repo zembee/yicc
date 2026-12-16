@@ -44,6 +44,29 @@ const LiffContext = createContext<LiffContextType>({
 
 const REAL_LINE_USER_ID_RE = /^U[0-9a-f]{32}$/i;
 
+export const SESSION_READY_EVENT = 'yfti-session-ready';
+
+/** Exchange the LIFF ID token for the HttpOnly server session cookie used by every API write. */
+async function establishServerSession(liffModule: Liff): Promise<void> {
+  try {
+    const idToken = liffModule.getIDToken();
+    if (!idToken) {
+      console.warn('LIFF ID token unavailable: enable the "openid" scope on the LIFF app.');
+      return;
+    }
+    const res = await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    if (res.ok && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(SESSION_READY_EVENT));
+    }
+  } catch (err) {
+    console.warn('Server session warning:', err);
+  }
+}
+
 export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [liffObject, setLiffObject] = useState<Liff | null>(null);
   const [lineProfile, setLineProfile] = useState<{ userId: string; displayName: string; pictureUrl?: string } | null>(null);
@@ -91,7 +114,12 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(candidate),
-    }).catch(() => {});
+    })
+      .then((res) => {
+        // The link response refreshes the session cookie with the member id.
+        if (res.ok && typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_READY_EVENT));
+      })
+      .catch(() => {});
   }, []);
 
   const syncProfileFromSupabase = useCallback(
@@ -296,7 +324,10 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsMockMode(false);
 
         if (liffModule.isLoggedIn()) {
-          const lProfile = await liffModule.getProfile();
+          const [lProfile] = await Promise.all([
+            liffModule.getProfile(),
+            establishServerSession(liffModule),
+          ]);
           if (cancelled) return;
 
           setLineProfile({
@@ -579,6 +610,10 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     const activeLineUserId = profile?.line_user_id || lineProfile?.userId;
     syncLineRichMenu(activeLineUserId, 'unlink');
+    // Clear the server session after the rich-menu unlink request has been sent with it.
+    setTimeout(() => {
+      fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
+    }, 300);
     setProfile(null);
     setIsRegistered(false);
     if (typeof window !== 'undefined') {
@@ -621,6 +656,7 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (async () => {
           setIsLoading(true);
           try {
+            await establishServerSession(liffObject);
             const targetLineId =
               lineProfile?.userId || (await liffObject.getProfile().then((p) => p.userId).catch(() => ''));
             if (targetLineId) {

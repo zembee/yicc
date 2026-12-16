@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
-import { mockHouses, mockNews, mockGalleryImages, mockNotifications } from '@/lib/mockData';
+import { mockEvents, mockHouses, mockNews, mockGalleryImages, mockNotifications } from '@/lib/mockData';
+import type { EventItem } from '@/types';
+import { ServerSession, getSession, isAdminRole, requireMember } from '@/lib/serverSession';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +21,28 @@ const COLLECTIONS: Record<string, () => CollectionRecord[]> = {
   'mission-submissions': () => [],
   'chat-messages': () => [],
 };
+
+// Collections anyone may read; writes are admin-only.
+const PUBLIC_CONTENT = new Set(['houses', 'news', 'gallery', 'notifications']);
+
+// Field that names the owning member in per-user collections.
+const OWNER_FIELD: Record<string, string> = {
+  'event-registrations': 'profileId',
+  'mission-submissions': 'profile_id',
+};
+
+function threadMembers(threadId: unknown): string[] {
+  return String(threadId || '').split('__').filter(Boolean);
+}
+
+/** May this session read/write this record? */
+function ownsRecord(name: string, rec: Record<string, unknown>, session: ServerSession): boolean {
+  const me = session.memberId ? String(session.memberId) : '';
+  if (!me) return false;
+  if (name === 'chat-messages') return threadMembers(rec.threadId).includes(me);
+  const field = OWNER_FIELD[name];
+  return Boolean(field) && String(rec[field] ?? '') === me;
+}
 
 function storeFile(name: string) {
   return `collection-${name}.json`;
@@ -40,7 +64,14 @@ export async function GET(req: NextRequest, { params }: { params: { name: string
   const name = resolve(params);
   if (!name) return NextResponse.json({ error: 'Unknown collection' }, { status: 404 });
   try {
-    const records = await load(name);
+    let records = await load(name);
+    if (!PUBLIC_CONTENT.has(name)) {
+      const session = getSession(req);
+      if (!session) return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบ' }, { status: 401 });
+      // Admins see every registration/submission; nobody reads other people's chats.
+      const seeAll = isAdminRole(session.role) && name !== 'chat-messages';
+      if (!seeAll) records = records.filter((r) => ownsRecord(name, r, session));
+    }
     const filters = Array.from(req.nextUrl.searchParams.entries());
     const result = filters.length
       ? records.filter((r) => filters.every(([k, v]) => String(r[k] ?? '') === v))
@@ -57,6 +88,13 @@ export async function GET(req: NextRequest, { params }: { params: { name: string
 export async function POST(req: NextRequest, { params }: { params: { name: string } }) {
   const name = resolve(params);
   if (!name) return NextResponse.json({ error: 'Unknown collection' }, { status: 404 });
+  const auth = requireMember(req);
+  if (auth.error) return auth.error;
+  const session = auth.session;
+  const isAdmin = isAdminRole(session.role);
+  if (PUBLIC_CONTENT.has(name) && !isAdmin) {
+    return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบเท่านั้น' }, { status: 403 });
+  }
   try {
     const body = (await req.json()) as { upsert?: CollectionRecord[]; remove?: string[] };
     const upserts = Array.isArray(body.upsert)
@@ -69,6 +107,56 @@ export async function POST(req: NextRequest, { params }: { params: { name: strin
 
     const records = await load(name);
     const byId = new Map(records.map((r) => [String(r.id), r] as const));
+
+    if (!isAdmin && !PUBLIC_CONTENT.has(name)) {
+      const events =
+        name === 'event-registrations'
+          ? await readCloudJsonStore<EventItem[] | null>('events.json', null).then((e) =>
+              Array.isArray(e) ? e : mockEvents
+            )
+          : [];
+      const me = String(session.memberId || '');
+      for (const id of Array.from(removeIds)) {
+        const existing = byId.get(id);
+        if (existing && !ownsRecord(name, existing, session)) {
+          return NextResponse.json({ error: 'ไม่มีสิทธิ์ลบรายการนี้' }, { status: 403 });
+        }
+      }
+      for (const rec of upserts) {
+        const existing = byId.get(String(rec.id));
+        if (existing && !ownsRecord(name, existing, session)) {
+          return NextResponse.json({ error: 'ไม่มีสิทธิ์แก้ไขรายการนี้' }, { status: 403 });
+        }
+        const merged = { ...(existing || {}), ...rec };
+        if (!ownsRecord(name, merged, session)) {
+          return NextResponse.json({ error: 'ไม่มีสิทธิ์บันทึกรายการแทนสมาชิกอื่น' }, { status: 403 });
+        }
+        if (name === 'chat-messages') {
+          // Members can only send messages as themselves, and can't edit sent messages.
+          if (existing || String(rec.senderId ?? '') !== me) {
+            return NextResponse.json({ error: 'ไม่มีสิทธิ์ส่งข้อความในนามผู้อื่น' }, { status: 403 });
+          }
+        }
+        if (name === 'mission-submissions') {
+          // Review status is the admin's decision.
+          rec.status = 'PENDING';
+          delete rec.reviewed_at;
+        }
+        if (name === 'event-registrations') {
+          // Members may create a registration (status is set by the registration flow) but
+          // only admins may change the status of an existing one.
+          if (existing && rec.status !== undefined && rec.status !== existing.status) {
+            return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบเท่านั้นที่เปลี่ยนสถานะได้' }, { status: 403 });
+          }
+          if (!existing) {
+            // Paid courses need admin approval of the payment slip; members can't self-approve them.
+            const ev = events.find((e) => String(e.id) === String(rec.eventId ?? ''));
+            const needsApproval = !ev || (ev.event_type === 'course' && Number(ev.fee_member) > 0);
+            if (rec.status !== 'APPROVED' || needsApproval) rec.status = 'PENDING';
+          }
+        }
+      }
+    }
     for (const id of Array.from(removeIds)) byId.delete(id);
     const added: CollectionRecord[] = [];
     for (const rec of upserts) {
