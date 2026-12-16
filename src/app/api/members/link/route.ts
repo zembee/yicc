@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { UserProfile } from '@/types';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 import {
   MEMBER_LINKS_STORE_FILE,
   MEMBER_ROLES_STORE_FILE,
@@ -72,8 +72,8 @@ export async function GET(req: NextRequest) {
     }
 
     const [links, roleRecords] = await Promise.all([
-      readCloudJsonStore<StoredMemberLink[]>(MEMBER_LINKS_STORE_FILE, []),
-      readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []),
+      loadStore<StoredMemberLink>('member_links'),
+      loadStore<MemberRoleRecord>('member_roles'),
     ]);
 
     const storedLink = links.find((l) => l.line_user_id === lineUserId) || null;
@@ -154,8 +154,8 @@ export async function POST(req: NextRequest) {
 
     const now = new Date().toISOString();
     const [links, roleRecords] = await Promise.all([
-      readCloudJsonStore<StoredMemberLink[]>(MEMBER_LINKS_STORE_FILE, []),
-      readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []),
+      loadStore<StoredMemberLink>('member_links'),
+      loadStore<MemberRoleRecord>('member_roles'),
     ]);
 
     const participantId = extractParticipantId({
@@ -244,7 +244,7 @@ export async function POST(req: NextRequest) {
       return true;
     });
 
-    await writeCloudJsonStore(MEMBER_LINKS_STORE_FILE, dedupedLinks);
+    await saveStore('member_links', links, dedupedLinks);
 
     // Sync to Supabase profiles safely (respecting UUID id/house_id and actual schema columns)
     let supabaseSaved = false;

@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/serverSession';
 import { mockPrivileges } from '@/lib/mockData';
 import { PrivilegeItem, PrivilegeProvider } from '@/types';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 
 export const dynamic = 'force-dynamic';
 
-const STORE_FILE = 'privileges.json';
 
 function normalizeProvider(raw: unknown): PrivilegeProvider | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -24,9 +23,7 @@ function normalizeProvider(raw: unknown): PrivilegeProvider | undefined {
 }
 
 async function loadPrivileges(): Promise<PrivilegeItem[]> {
-  const stored = await readCloudJsonStore<PrivilegeItem[] | null>(STORE_FILE, null);
-  if (Array.isArray(stored)) return stored;
-  return [...mockPrivileges];
+  return loadStore<PrivilegeItem>('privileges', { seed: () => mockPrivileges.map((x) => ({ ...x })) });
 }
 
 export async function GET(req: NextRequest) {
@@ -70,7 +67,7 @@ export async function POST(req: NextRequest) {
     };
 
     const next = [newItem, ...privileges];
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('privileges', privileges, next);
     return NextResponse.json({ ok: true, privilege: newItem, privileges: next });
   } catch (error) {
     return NextResponse.json(
@@ -109,7 +106,7 @@ export async function PATCH(req: NextRequest) {
     };
 
     privileges[idx] = updated;
-    await writeCloudJsonStore(STORE_FILE, privileges);
+    await saveStore('privileges', privileges, privileges);
     return NextResponse.json({ ok: true, privilege: updated, privileges });
   } catch (error) {
     return NextResponse.json(
@@ -129,7 +126,7 @@ export async function DELETE(req: NextRequest) {
     }
     const privileges = await loadPrivileges();
     const next = privileges.filter((p) => p.id !== id);
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('privileges', privileges, next);
     return NextResponse.json({ ok: true, privileges: next });
   } catch (error) {
     return NextResponse.json(

@@ -1,11 +1,9 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { readCloudJsonStore } from './serverJsonStore';
+import { loadStore } from './recordStore';
 import {
   BUILTIN_SUPER_ADMIN_IDS,
   BUILTIN_SUPER_ADMIN_LINE_IDS,
-  MEMBER_LINKS_STORE_FILE,
-  MEMBER_ROLES_STORE_FILE,
   MemberRoleRecord,
 } from './memberIdentity';
 
@@ -135,8 +133,8 @@ export async function resolveLineIdentity(
   lineUserId: string
 ): Promise<{ memberId?: string; role: SessionRole }> {
   const [links, roles] = await Promise.all([
-    readCloudJsonStore<StoredLink[]>(MEMBER_LINKS_STORE_FILE, []),
-    readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []),
+    loadStore<StoredLink>('member_links'),
+    loadStore<MemberRoleRecord>('member_roles'),
   ]);
   const link = links.find((l) => l.line_user_id === lineUserId);
   const memberId = link?.id ? String(link.id) : undefined;
@@ -156,7 +154,7 @@ export async function resolveLineIdentity(
 /** True when the member id carries a privileged role, so it must not be claimed by an arbitrary LINE account. */
 export async function isPrivilegedMemberId(memberId: string): Promise<boolean> {
   if (BUILTIN_SUPER_ADMIN_IDS.includes(memberId)) return true;
-  const roles = await readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []);
+  const roles = await loadStore<MemberRoleRecord>('member_roles');
   return roles.some(
     (r) =>
       (String(r.member_id || '') === memberId || String(r.participant_id || '') === memberId) &&

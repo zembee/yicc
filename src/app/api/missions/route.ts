@@ -2,16 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/serverSession';
 import { mockMissions } from '@/lib/mockData';
 import { Mission } from '@/types';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 
 export const dynamic = 'force-dynamic';
 
-const STORE_FILE = 'missions.json';
 
 async function loadMissions(): Promise<Mission[]> {
-  const stored = await readCloudJsonStore<Mission[] | null>(STORE_FILE, null);
-  if (Array.isArray(stored)) return stored;
-  return [...mockMissions];
+  return loadStore<Mission>('missions', { seed: () => mockMissions.map((x) => ({ ...x })) });
 }
 
 function isMissionExpired(expiresAt?: string): boolean {
@@ -75,7 +72,7 @@ export async function POST(req: NextRequest) {
     };
 
     const next = [newItem, ...missions];
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('missions', missions, next);
     return NextResponse.json({ ok: true, mission: newItem, missions: next });
   } catch (error) {
     console.error('POST /api/missions error:', error);
@@ -122,7 +119,7 @@ export async function PATCH(req: NextRequest) {
     };
 
     missions[idx] = updated;
-    await writeCloudJsonStore(STORE_FILE, missions);
+    await saveStore('missions', missions, missions);
     return NextResponse.json({ ok: true, mission: updated, missions });
   } catch (error) {
     console.error('PATCH /api/missions error:', error);
@@ -144,7 +141,7 @@ export async function DELETE(req: NextRequest) {
 
     const missions = await loadMissions();
     const next = missions.filter((m) => m.id !== id);
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('missions', missions, next);
     return NextResponse.json({ ok: true, missions: next });
   } catch (error) {
     console.error('DELETE /api/missions error:', error);

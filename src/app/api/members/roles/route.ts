@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 import {
   ASSIGNABLE_ROLES,
   AssignableRole,
@@ -35,7 +35,7 @@ function getSupabaseServerClient() {
 
 export async function GET(req: NextRequest) {
   try {
-    const records = await readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []);
+    const records = await loadStore<MemberRoleRecord>('member_roles');
     const memberId = req.nextUrl.searchParams.get('memberId')?.trim() || undefined;
     const participantId = req.nextUrl.searchParams.get('participantId')?.trim() || undefined;
     const lineUserId = req.nextUrl.searchParams.get('lineUserId')?.trim() || undefined;
@@ -134,8 +134,8 @@ export async function PATCH(req: NextRequest) {
     }
 
     const [records, links] = await Promise.all([
-      readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []),
-      readCloudJsonStore<StoredMemberLink[]>(MEMBER_LINKS_STORE_FILE, []),
+      loadStore<MemberRoleRecord>('member_roles'),
+      loadStore<StoredMemberLink>('member_links'),
     ]);
 
 
@@ -187,14 +187,14 @@ export async function PATCH(req: NextRequest) {
     };
 
     const next = existing ? records.map((r) => (r === existing ? record : r)) : [record, ...records];
-    await writeCloudJsonStore(MEMBER_ROLES_STORE_FILE, next);
+    await saveStore('member_roles', records, next);
 
     // Keep member-links.json in sync if this member is already linked
     if (matchedLink && matchedLink.role !== role) {
       const nextLinks = links.map((l) =>
         l === matchedLink ? { ...l, role, updated_at: now } : l
       );
-      await writeCloudJsonStore(MEMBER_LINKS_STORE_FILE, nextLinks);
+      await saveStore('member_links', links, nextLinks);
     }
 
     // Sync role to Supabase profiles if reachable (match by real line_user_id, U_YFTI_<id>, or UUID id)

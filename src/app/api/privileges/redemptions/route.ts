@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 import { isAdminRole, requireAdmin, requireMember } from '@/lib/serverSession';
 
 export interface PrivilegeRedemptionRecord {
@@ -18,11 +18,8 @@ export interface PrivilegeRedemptionRecord {
   verifiedBy?: string;
 }
 
-const STORE_FILE = 'privilege-redemptions.json';
-
 async function loadRedemptions(): Promise<PrivilegeRedemptionRecord[]> {
-  const stored = await readCloudJsonStore<PrivilegeRedemptionRecord[] | null>(STORE_FILE, null);
-  return Array.isArray(stored) ? stored : [];
+  return loadStore<PrivilegeRedemptionRecord>('privilege_redemptions');
 }
 
 function normalizeCode(raw: string): string {
@@ -76,7 +73,7 @@ export async function POST(req: NextRequest) {
     };
 
     const next = [record, ...redemptions];
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('privilege_redemptions', redemptions, next);
     return NextResponse.json({ ok: true, redemption: record });
   } catch (error) {
     return NextResponse.json(
@@ -121,7 +118,7 @@ export async function PATCH(req: NextRequest) {
     };
 
     redemptions[idx] = updated;
-    await writeCloudJsonStore(STORE_FILE, redemptions);
+    await saveStore('privilege_redemptions', redemptions, redemptions);
     return NextResponse.json({ ok: true, redemption: updated, redemptions });
   } catch (error) {
     return NextResponse.json(

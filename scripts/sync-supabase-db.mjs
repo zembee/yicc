@@ -8,8 +8,10 @@ const __dirname = path.dirname(__filename);
 
 const { Client } = pg;
 const connectionString =
-  process.env.SUPABASE_DB_URL ||
-  'postgresql://postgres.xhiwjcofjxuaepvavwag:ksHdyxN4E0kTCm2L@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres';
+  process.env.SUPABASE_DB_URL;
+if (!connectionString) {
+  throw new Error('Set SUPABASE_DB_URL (Supabase → Project Settings → Database → Connection string)');
+}
 
 async function main() {
   const client = new Client({ connectionString });

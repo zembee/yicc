@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { UserProfile } from '@/types';
 import { linkRichMenuToUser, unlinkRichMenuFromUser } from '@/lib/lineRichMenu';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { getMeta, loadStore, saveStore, setMeta } from '@/lib/recordStore';
 import {
   getSession,
   isAdminRole,
@@ -18,7 +18,6 @@ export interface StoredMemberApplication extends UserProfile {
   updated_at?: string;
 }
 
-const STORE_FILE = 'member-applications.json';
 const META_FILE = 'member-applications-meta.json';
 const REAL_LINE_USER_ID_RE = /^U[0-9a-f]{32}$/i;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,8 +63,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบเท่านั้น' }, { status: session ? 403 : 401 });
     }
     const [localApps, meta] = await Promise.all([
-      readCloudJsonStore<StoredMemberApplication[]>(STORE_FILE, []),
-      readCloudJsonStore<ApplicationsMeta>(META_FILE, {}),
+      loadStore<StoredMemberApplication>('member_applications'),
+      getMeta<ApplicationsMeta>('member-applications-meta', {}, META_FILE),
     ]);
     const mergedMap = new Map<string, StoredMemberApplication>();
 
@@ -152,7 +151,7 @@ export async function POST(req: NextRequest) {
     body.approval_status = 'PENDING';
 
     const now = new Date().toISOString();
-    const applications = await readCloudJsonStore<StoredMemberApplication[]>(STORE_FILE, []);
+    const applications = await loadStore<StoredMemberApplication>('member_applications');
     const existingIndex = applications.findIndex((a) => a.line_user_id === body.line_user_id);
 
     if (existingIndex >= 0) {
@@ -175,7 +174,7 @@ export async function POST(req: NextRequest) {
     } else {
       applications.unshift(record);
     }
-    await writeCloudJsonStore(STORE_FILE, applications);
+    await saveStore('member_applications', applications, [...applications]);
 
     // Sync to Supabase if reachable (handle user_role enum without PENDING & UUID house_id)
     let supabaseSaved = false;
@@ -241,7 +240,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const now = new Date().toISOString();
-    const applications = await readCloudJsonStore<StoredMemberApplication[]>(STORE_FILE, []);
+    const applications = await loadStore<StoredMemberApplication>('member_applications');
     const idx = applications.findIndex((a) => a.line_user_id === lineUserId);
 
     const current = idx >= 0 ? applications[idx] : ({ line_user_id: lineUserId, display_name: lineUserId } as StoredMemberApplication);
@@ -259,7 +258,7 @@ export async function PATCH(req: NextRequest) {
     } else {
       applications.unshift(updated);
     }
-    await writeCloudJsonStore(STORE_FILE, applications);
+    await saveStore('member_applications', applications, [...applications]);
 
     // Update Supabase if reachable
     const sb = getSupabaseServerClient();
@@ -308,7 +307,7 @@ export async function DELETE(req: NextRequest) {
   if (auth.error) return auth.error;
   try {
     const now = new Date().toISOString();
-    const applications = await readCloudJsonStore<StoredMemberApplication[]>(STORE_FILE, []);
+    const applications = await loadStore<StoredMemberApplication>('member_applications');
     const remaining = applications.filter((a) => {
       const isPending =
         a.role === 'PENDING' ||
@@ -318,8 +317,8 @@ export async function DELETE(req: NextRequest) {
     });
 
     await Promise.all([
-      writeCloudJsonStore(STORE_FILE, remaining),
-      writeCloudJsonStore<ApplicationsMeta>(META_FILE, { pendingClearedAt: now }),
+      saveStore('member_applications', applications, remaining),
+      setMeta<ApplicationsMeta>('member-applications-meta', { pendingClearedAt: now }, META_FILE),
     ]);
 
     const sb = getSupabaseServerClient();

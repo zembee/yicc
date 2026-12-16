@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore, StoreName } from '@/lib/recordStore';
 import { mockEvents, mockHouses, mockNews, mockGalleryImages, mockNotifications } from '@/lib/mockData';
 import type { EventItem } from '@/types';
 import { ServerSession, getSession, isAdminRole, requireMember } from '@/lib/serverSession';
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 type CollectionRecord = { id: string } & Record<string, unknown>;
 
-// Each collection is a cloud JSON store (Supabase Storage, same mechanism as events/privileges/missions).
+// Each collection maps to a record store (Postgres table `app_<store>` when DATA_BACKEND=postgres).
 // Content collections are seeded from the former mock data the first time they are read; per-user
 // collections start empty.
 const COLLECTIONS: Record<string, () => CollectionRecord[]> = {
@@ -44,14 +44,15 @@ function ownsRecord(name: string, rec: Record<string, unknown>, session: ServerS
   return Boolean(field) && String(rec[field] ?? '') === me;
 }
 
-function storeFile(name: string) {
-  return `collection-${name}.json`;
+function storeOf(name: string): StoreName {
+  return name.replace(/-/g, '_') as StoreName;
 }
 
-async function load(name: string): Promise<CollectionRecord[]> {
-  const stored = await readCloudJsonStore<CollectionRecord[] | null>(storeFile(name), null);
-  if (Array.isArray(stored)) return stored;
-  return COLLECTIONS[name]();
+async function load(
+  name: string,
+  where?: { owner_id?: string; thread_id?: string }
+): Promise<CollectionRecord[]> {
+  return loadStore<CollectionRecord>(storeOf(name), { seed: COLLECTIONS[name], where });
 }
 
 function resolve(params: { name: string }) {
@@ -64,12 +65,23 @@ export async function GET(req: NextRequest, { params }: { params: { name: string
   const name = resolve(params);
   if (!name) return NextResponse.json({ error: 'Unknown collection' }, { status: 404 });
   try {
-    let records = await load(name);
-    if (!PUBLIC_CONTENT.has(name)) {
+    let records: CollectionRecord[];
+    if (PUBLIC_CONTENT.has(name)) {
+      records = await load(name);
+    } else {
       const session = getSession(req);
       if (!session) return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบ' }, { status: 401 });
       // Admins see every registration/submission; nobody reads other people's chats.
       const seeAll = isAdminRole(session.role) && name !== 'chat-messages';
+      const threadId = req.nextUrl.searchParams.get('threadId') || undefined;
+      records = await load(
+        name,
+        name === 'chat-messages' && threadId
+          ? { thread_id: threadId }
+          : !seeAll && session.memberId
+            ? { owner_id: String(session.memberId) }
+            : undefined
+      );
       if (!seeAll) records = records.filter((r) => ownsRecord(name, r, session));
     }
     const filters = Array.from(req.nextUrl.searchParams.entries());
@@ -105,15 +117,20 @@ export async function POST(req: NextRequest, { params }: { params: { name: strin
       return NextResponse.json({ error: 'Nothing to change' }, { status: 400 });
     }
 
-    const records = await load(name);
+    // Chat writes touch one thread: load just that thread.
+    const threads = new Set(upserts.map((r) => String(r.threadId ?? '')));
+    const records = await load(
+      name,
+      name === 'chat-messages' && removeIds.size === 0 && threads.size === 1 && !threads.has('')
+        ? { thread_id: Array.from(threads)[0] }
+        : undefined
+    );
     const byId = new Map(records.map((r) => [String(r.id), r] as const));
 
     if (!isAdmin && !PUBLIC_CONTENT.has(name)) {
       const events =
         name === 'event-registrations'
-          ? await readCloudJsonStore<EventItem[] | null>('events.json', null).then((e) =>
-              Array.isArray(e) ? e : mockEvents
-            )
+          ? await loadStore<EventItem>('events', { seed: () => mockEvents.map((e) => ({ ...e })) })
           : [];
       const me = String(session.memberId || '');
       for (const id of Array.from(removeIds)) {
@@ -167,7 +184,7 @@ export async function POST(req: NextRequest, { params }: { params: { name: strin
     }
     // New records go first (newest-first, matching how the UI lists them)
     const next = [...added, ...Array.from(byId.values())];
-    await writeCloudJsonStore(storeFile(name), next);
+    await saveStore(storeOf(name), records, next);
     return NextResponse.json({ ok: true, count: next.length });
   } catch (error) {
     console.error(`POST /api/collections/${name} error:`, error);

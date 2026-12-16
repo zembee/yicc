@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminRole, requireSignedIn } from '@/lib/serverSession';
-import {
-  getSupabaseStorageClient,
-  readCloudJsonStore,
-  writeCloudJsonStore,
-} from '@/lib/serverJsonStore';
+import { getSupabaseStorageClient } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +13,6 @@ export interface MemberAvatarRecord {
   updated_at: string;
 }
 
-const STORE_FILE = 'member-avatars.json';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB raw upload limit
 const MAX_DATA_URL_BYTES = 600 * 1024; // 600KB fallback limit for JSON store
@@ -60,7 +56,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ pictureUrl: null });
     }
 
-    const records = await readCloudJsonStore<MemberAvatarRecord[]>(STORE_FILE, []);
+    const records = await loadStore<MemberAvatarRecord>('member_avatars');
     const match = findAvatarRecord(records, memberId, lineUserId);
     return NextResponse.json({ pictureUrl: match?.picture_url || null });
   } catch (error) {
@@ -196,7 +192,7 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date().toISOString();
-    const records = await readCloudJsonStore<MemberAvatarRecord[]>(STORE_FILE, []);
+    const records = await loadStore<MemberAvatarRecord>('member_avatars');
     const existing = findAvatarRecord(records, memberId, lineUserId);
 
     const record: MemberAvatarRecord = {
@@ -211,7 +207,7 @@ export async function POST(req: NextRequest) {
     const next = existing
       ? records.map((r) => (r === existing ? record : r))
       : [record, ...records];
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('member_avatars', records, next);
 
     if (sb && storageSaved && existing?.picture_url && existing.picture_url !== resolvedPictureUrl) {
       const oldPath = extractAvatarStoragePath(existing.picture_url);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/serverSession';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +20,6 @@ export interface EventCheckinRecord {
   checkedInAt: string;
 }
 
-const STORE_FILE = 'event-checkins.json';
 
 export async function GET(req: NextRequest) {
   const auth = requireAdmin(req);
@@ -28,7 +27,7 @@ export async function GET(req: NextRequest) {
   try {
     const eventId = req.nextUrl.searchParams.get('eventId')?.trim();
     const sessionId = req.nextUrl.searchParams.get('sessionId')?.trim();
-    const records = await readCloudJsonStore<EventCheckinRecord[]>(STORE_FILE, []);
+    const records = await loadStore<EventCheckinRecord>('event_checkins');
 
     const filtered = records.filter((r) => {
       if (eventId && String(r.eventId) !== eventId) return false;
@@ -58,7 +57,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'ข้อมูลกิจกรรมหรือสมาชิกไม่ครบถ้วน' }, { status: 400 });
     }
 
-    const records = await readCloudJsonStore<EventCheckinRecord[]>(STORE_FILE, []);
+    const records = await loadStore<EventCheckinRecord>('event_checkins');
 
     const duplicate = records.find((r) => {
       if (String(r.eventId) !== eventId) return false;
@@ -94,7 +93,7 @@ export async function POST(req: NextRequest) {
     };
 
     const next = [newRecord, ...records];
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('event_checkins', records, next);
 
     return NextResponse.json({
       ok: true,

@@ -2,15 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/serverSession';
 import { mockEvents } from '@/lib/mockData';
 import { EventItem } from '@/types';
-import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import { loadStore, saveStore } from '@/lib/recordStore';
 
-const STORE_FILE = 'events.json';
 
 async function loadEvents(): Promise<EventItem[]> {
-  const stored = await readCloudJsonStore<EventItem[] | null>(STORE_FILE, null);
-  const list = Array.isArray(stored) ? stored : [...mockEvents];
+  const list = await loadStore<EventItem>('events', { seed: () => mockEvents.map((e) => ({ ...e })) });
   // Registration is per-user (see /api/collections/event-registrations), never part of the shared event.
-  return list.map(({ isRegisteredForEvent: _r, ...e }) => e as EventItem);
+  // Stripped in place so the array stays the one saveStore expects.
+  for (const e of list) delete (e as Partial<EventItem>).isRegisteredForEvent;
+  return list;
 }
 
 export async function GET(req: NextRequest) {
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     };
 
     const next = [newEvent, ...events];
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('events', events, next);
     return NextResponse.json({ ok: true, event: newEvent, events: next });
   } catch (error) {
     return NextResponse.json(
@@ -93,7 +93,7 @@ export async function PATCH(req: NextRequest) {
     };
 
     events[idx] = updated;
-    await writeCloudJsonStore(STORE_FILE, events);
+    await saveStore('events', events, events);
     return NextResponse.json({ ok: true, event: updated, events });
   } catch (error) {
     return NextResponse.json(
@@ -113,7 +113,7 @@ export async function DELETE(req: NextRequest) {
     }
     const events = await loadEvents();
     const next = events.filter((e) => e.id !== id);
-    await writeCloudJsonStore(STORE_FILE, next);
+    await saveStore('events', events, next);
     return NextResponse.json({ ok: true, events: next });
   } catch (error) {
     return NextResponse.json(
