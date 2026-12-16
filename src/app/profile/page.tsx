@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useLiffAuth } from '@/contexts/LiffContext';
 import { mockHouses, mockEvents, mockMissions, yftiParticipants } from '@/lib/mockData';
-import { EventItem } from '@/types';
+import { EventItem, Mission } from '@/types';
 import { WebLoginModal } from '@/components/layout/WebLoginModal';
 import { PhotoLightbox } from '@/components/ui/PhotoLightbox';
 import { InfoCard, InfoGrid, InfoRow } from '@/components/ui/InfoCard';
@@ -58,6 +58,7 @@ export default function ProfilePage() {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [followingIds, setFollowingIds] = useState<string[] | null>(null);
   const [customEvents, setCustomEvents] = useState<EventItem[]>([]);
+  const [missionsList, setMissionsList] = useState<Mission[]>(mockMissions);
   const [registeredEventIds, setRegisteredEventIds] = useState<string[]>([]);
   const [sessionCheckins, setSessionCheckins] = useState<Record<string, boolean>>({});
   const [missionRecords, setMissionRecords] = useState<Record<string, MissionSubmissionRecord>>({});
@@ -160,9 +161,25 @@ export default function ProfilePage() {
     );
   }, [allEventsList, registeredEventIds]);
 
+  // Load live missions configured by Admin
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/missions?activeOnly=true', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { missions?: Mission[] } | null) => {
+        if (!cancelled && Array.isArray(data?.missions)) {
+          setMissionsList(data.missions);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const mergedMissions = useMemo<MergedMissionItem[]>(
     () =>
-      mockMissions.map((m) => {
+      missionsList.map((m) => {
         const record = missionRecords[m.id];
         const fallbackStatus =
           m.status === 'APPROVED' || m.status === 'PENDING' ? m.status : 'NOT_STARTED';
@@ -172,7 +189,7 @@ export default function ProfilePage() {
           submissionRecord: record,
         };
       }),
-    [missionRecords]
+    [missionsList, missionRecords]
   );
 
   const handleSubmitMission = useCallback(

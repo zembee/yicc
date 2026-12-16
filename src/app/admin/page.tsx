@@ -5,6 +5,7 @@ import { useLiffAuth } from '@/contexts/LiffContext';
 import { mockEvents, mockPrivileges, yftiParticipants } from '@/lib/mockData';
 import { QrScannerModal } from '@/components/admin/QrScannerModal';
 import { MissionReviewList } from '@/components/admin/MissionReviewList';
+import { MissionManager } from '@/components/admin/MissionManager';
 import { MemberApprovalList } from '@/components/admin/MemberApprovalList';
 import { PrivilegeManager } from '@/components/admin/PrivilegeManager';
 import { EventManager } from '@/components/admin/EventManager';
@@ -47,6 +48,7 @@ export default function AdminPage() {
   const { profile } = useLiffAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [eventsSubTab, setEventsSubTab] = useState<'manage' | 'approvals'>('manage');
+  const [missionsSubTab, setMissionsSubTab] = useState<'manage' | 'reviews'>('manage');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [lastCheckinResult, setLastCheckinResult] = useState<any | null>(null);
   const [registrations, setRegistrations] = useState<EventRegistrationRecord[]>([]);
@@ -496,7 +498,35 @@ export default function AdminPage() {
             </div>
           )}
 
-          <MissionReviewList />
+          {/* Sub-tabs: Manage Missions vs Review Submissions */}
+          <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 p-1 rounded-xl shadow-sm">
+            <button
+              type="button"
+              onClick={() => setMissionsSubTab('manage')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                missionsSubTab === 'manage'
+                  ? 'bg-[#1E2538] text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Target className={`w-3.5 h-3.5 ${missionsSubTab === 'manage' ? 'text-[#E5C158]' : 'text-slate-400'}`} />
+              <span>จัดการภารกิจ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMissionsSubTab('reviews')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                missionsSubTab === 'reviews'
+                  ? 'bg-[#1E2538] text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <FileCheck className={`w-3.5 h-3.5 ${missionsSubTab === 'reviews' ? 'text-[#E5C158]' : 'text-slate-400'}`} />
+              <span>ตรวจภารกิจรออนุมัติ</span>
+            </button>
+          </div>
+
+          {missionsSubTab === 'manage' ? <MissionManager /> : <MissionReviewList />}
         </div>
       )}
 

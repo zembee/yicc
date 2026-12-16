@@ -69,6 +69,22 @@ export default function AcademyPage() {
   const [uploadedImagePreview, setUploadedImagePreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Load live missions configured by Admin
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/missions?activeOnly=true', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { missions?: Mission[] } | null) => {
+        if (!cancelled && Array.isArray(data?.missions)) {
+          setMissions(data.missions);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Auto carousel rotation
   useEffect(() => {
     const timer = setInterval(() => {
