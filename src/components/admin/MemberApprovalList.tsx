@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { UserProfile } from '@/types';
 import { supabase } from '@/lib/supabase';
 import { mockDirectory } from '@/lib/mockData';
@@ -18,6 +18,8 @@ import {
   Trash2,
   Search,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 import {
@@ -61,6 +63,21 @@ interface MemberApplication extends UserProfile {
   created_at?: string;
 }
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+
+/** Page numbers to show, with null for an ellipsis gap: 1 … 4 5 6 … 12 */
+function pageWindow(current: number, total: number): (number | null)[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, current - 1, current, current + 1]);
+  const sorted = Array.from(pages).filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out: (number | null)[] = [];
+  sorted.forEach((p, i) => {
+    if (i > 0 && p - sorted[i - 1] > 1) out.push(null);
+    out.push(p);
+  });
+  return out;
+}
+
 // Last loaded list, kept across tab switches so the list shows instantly and refreshes in the background.
 let cachedApplications: MemberApplication[] | null = null;
 
@@ -72,6 +89,9 @@ export const MemberApprovalList: React.FC = () => {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [supabaseReachable, setSupabaseReachable] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE_OPTIONS[1]);
+  const listTopRef = useRef<HTMLDivElement>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
   const { profile } = useLiffAuth();
   const isSuperAdmin = profile?.role === 'SUPER_ADMIN';
@@ -433,6 +453,21 @@ export const MemberApprovalList: React.FC = () => {
     return true;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredApps.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const pagedApps = filteredApps.slice(pageStart, pageStart + pageSize);
+
+  // A new filter, search or page size starts again from page 1.
+  useEffect(() => {
+    setPage(1);
+  }, [filter, normalizedQuery, pageSize]);
+
+  const goToPage = (next: number) => {
+    setPage(Math.min(Math.max(1, next), totalPages));
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -526,8 +561,8 @@ export const MemberApprovalList: React.FC = () => {
           ไม่มีรายการคำขอสมัครสมาชิกในหมวดนี้
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {filteredApps.map((app) => {
+        <div className="space-y-2.5" ref={listTopRef} style={{ scrollMarginTop: 180 }}>
+          {pagedApps.map((app) => {
             const isPending = app.role === 'PENDING' && app.approval_status !== 'REJECTED';
             const isRejected = app.approval_status === 'REJECTED';
             const isBusy = processingId === app.line_user_id;
@@ -653,6 +688,76 @@ export const MemberApprovalList: React.FC = () => {
             );
           })}
         </div>
+      )}
+
+      {filteredApps.length > 0 && (
+        <nav
+          className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-1"
+          aria-label="เลื่อนหน้ารายชื่อสมาชิก"
+        >
+          <div className="flex items-center gap-2 text-[11px] text-slate-500">
+            <span className="tabular-nums">
+              แสดง {pageStart + 1}–{Math.min(pageStart + pageSize, filteredApps.length)} จาก{' '}
+              {filteredApps.length} คน
+            </span>
+            <label className="flex items-center gap-1">
+              <span className="sr-only">จำนวนต่อหน้า</span>
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="px-2 py-1 rounded-full bg-[#F6F4EF] text-[11px] font-bold text-[#1E2538] outline-none focus:ring-2 focus:ring-[#C5A059]/50"
+              >
+                {PAGE_SIZE_OPTIONS.map((n) => (
+                  <option key={n} value={n}>
+                    {n} / หน้า
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                aria-label="หน้าก่อนหน้า"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-[#F6F4EF] disabled:opacity-30 disabled:hover:bg-transparent transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              {pageWindow(currentPage, totalPages).map((p, i) =>
+                p === null ? (
+                  <span key={`gap-${i}`} className="w-6 text-center text-xs text-slate-400">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => goToPage(p)}
+                    aria-current={p === currentPage ? 'page' : undefined}
+                    className={`min-w-[32px] h-8 px-2 rounded-full text-xs font-bold tabular-nums transition ${
+                      p === currentPage ? 'bg-[#1E2538] text-white' : 'text-slate-600 hover:bg-[#F6F4EF]'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                aria-label="หน้าถัดไป"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-[#F6F4EF] disabled:opacity-30 disabled:hover:bg-transparent transition"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </nav>
       )}
     </div>
   );
