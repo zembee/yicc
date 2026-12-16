@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { EventItem } from '@/types';
+import { useLiffAuth } from '@/contexts/LiffContext';
 import type { EventCheckinRecord } from '@/app/api/events/checkins/route';
 import {
   AlertTriangle,
@@ -12,6 +13,8 @@ import {
   Calendar,
   Users,
   CheckCircle2,
+  Camera,
+  QrCode,
 } from 'lucide-react';
 
 interface Props {
@@ -29,11 +32,21 @@ export const QrScannerModal: React.FC<Props> = ({
   event = null,
   adminName = 'Admin',
 }) => {
+  const { liff } = useLiffAuth();
   const [scanResult, setScanResult] = useState<any | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isOpeningLineCamera, setIsOpeningLineCamera] = useState(false);
+  const [useWebCamera, setUseWebCamera] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
   const [checkins, setCheckins] = useState<EventCheckinRecord[]>([]);
+
+  const canUseLineScanner = Boolean(
+    liff &&
+      typeof liff.isInClient === 'function' &&
+      liff.isInClient() &&
+      typeof liff.scanCodeV2 === 'function'
+  );
 
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
   const processingRef = useRef(false);
@@ -52,6 +65,7 @@ export const QrScannerModal: React.FC<Props> = ({
     if (!isOpen) return;
     setScanResult(null);
     setScanError(null);
+    setUseWebCamera(false);
     if (sessions.length > 0) {
       setSelectedSessionId(sessions[0].id);
     } else {
@@ -182,8 +196,41 @@ export const QrScannerModal: React.FC<Props> = ({
     [onSuccess]
   );
 
+  const handleScanWithLine = useCallback(async () => {
+    if (!liff || typeof liff.scanCodeV2 !== 'function') {
+      setScanError('ไม่สามารถเปิดกล้อง LINE ได้ กรุณาใช้กล้องเว็บแทน');
+      setUseWebCamera(true);
+      return;
+    }
+    setScanError(null);
+    setIsOpeningLineCamera(true);
+    try {
+      const result = await liff.scanCodeV2();
+      if (result?.value) {
+        await handleDecodedText(result.value);
+      }
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('cancel')) {
+        // User cancelled camera — stay on scanner screen silently
+      } else if (msg.toLowerCase().includes('not allowed') || msg.toLowerCase().includes('permission') || msg.toLowerCase().includes('scope')) {
+        setScanError(
+          'ยังไม่ได้เปิดสิทธิ์ Scan QR ใน LINE LIFF Console (กรุณาเปิด Scan QR = On ใน LINE Developers หรือใช้กล้องเว็บด้านล่าง)'
+        );
+        setUseWebCamera(true);
+      } else {
+        setScanError('เปิดกล้อง LINE ไม่สำเร็จ กรุณาลองใหม่หรือใช้กล้องเว็บแทน');
+        setUseWebCamera(true);
+      }
+    } finally {
+      setIsOpeningLineCamera(false);
+    }
+  }, [liff, handleDecodedText]);
+
+  const shouldRenderWebScanner = isOpen && !scanResult && (!canUseLineScanner || useWebCamera);
+
   useEffect(() => {
-    if (!isOpen || scanResult) return;
+    if (!shouldRenderWebScanner) return;
 
     const timeout = setTimeout(() => {
       try {
@@ -221,7 +268,7 @@ export const QrScannerModal: React.FC<Props> = ({
         scannerRef.current = null;
       }
     };
-  }, [isOpen, scanResult, handleDecodedText]);
+  }, [shouldRenderWebScanner, handleDecodedText]);
 
   const handleReset = () => {
     setScanResult(null);
@@ -303,16 +350,49 @@ export const QrScannerModal: React.FC<Props> = ({
 
         {/* Viewfinder or Success Card */}
         {!scanResult ? (
-          <div className="w-full">
-            <div
-              id="qr-reader"
-              className="w-full rounded-2xl overflow-hidden bg-[#F8F9FC] border border-[#EEEEEE] text-[#292929]"
-            />
-            <p className="text-xs text-[#6B7280] text-center mt-3 font-medium">
-              {isProcessing
-                ? 'กำลังบันทึกการเช็คชื่อ...'
-                : 'สแกน QR Code บัตรสมาชิกจากหน้าจอสมาร์ทโฟนของสมาชิก'}
-            </p>
+          <div className="w-full space-y-3">
+            {canUseLineScanner && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleScanWithLine}
+                  disabled={isOpeningLineCamera || isProcessing}
+                  className="w-full py-3.5 px-4 rounded-2xl bg-[#06C755] hover:bg-[#05b34c] disabled:opacity-60 text-white font-extrabold text-sm shadow-[0_8px_20px_rgba(6,199,85,0.28)] flex items-center justify-center gap-2 transition active:scale-[0.98]"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>
+                    {isOpeningLineCamera
+                      ? 'กำลังเปิดกล้อง LINE...'
+                      : 'เปิดกล้องสแกน QR ด้วย LINE'}
+                  </span>
+                </button>
+
+                {!useWebCamera && (
+                  <button
+                    type="button"
+                    onClick={() => setUseWebCamera(true)}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>หรือใช้กล้องเว็บ / เลือกรูป QR</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(!canUseLineScanner || useWebCamera) && (
+              <div>
+                <div
+                  id="qr-reader"
+                  className="w-full rounded-2xl overflow-hidden bg-[#F8F9FC] border border-[#EEEEEE] text-[#292929]"
+                />
+                <p className="text-xs text-[#6B7280] text-center mt-3 font-medium">
+                  {isProcessing
+                    ? 'กำลังบันทึกการเช็คชื่อ...'
+                    : 'สแกน QR Code บัตรสมาชิกจากหน้าจอสมาร์ทโฟนของสมาชิก'}
+                </p>
+              </div>
+            )}
 
             {scanError && (
               <div className="mt-3 p-3 rounded-xl bg-[#FFF5F5] border border-[#FFD7D7] text-[#FB7170] text-xs flex items-center gap-2 font-bold">
@@ -394,7 +474,14 @@ export const QrScannerModal: React.FC<Props> = ({
             <div className="flex gap-2 w-full">
               <button
                 type="button"
-                onClick={handleReset}
+                onClick={() => {
+                  handleReset();
+                  if (canUseLineScanner && !useWebCamera) {
+                    setTimeout(() => {
+                      handleScanWithLine();
+                    }, 100);
+                  }
+                }}
                 className="flex-1 py-3 px-4 rounded-2xl bg-[#F8F9FC] text-[#212542] text-xs font-bold border border-[#EEEEEE] hover:bg-[#EEEEEE]"
               >
                 สแกนคนถัดไป

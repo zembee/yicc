@@ -18,6 +18,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { PrivilegeRedemptionRecord } from '@/app/api/privileges/redemptions/route';
+import { useLiffAuth } from '@/contexts/LiffContext';
 
 interface PrivilegeScannerModalProps {
   isOpen: boolean;
@@ -34,13 +35,23 @@ export const PrivilegeScannerModal: React.FC<PrivilegeScannerModalProps> = ({
   onClose,
   onVerified,
 }) => {
+  const { liff } = useLiffAuth();
   const [mode, setMode] = useState<'camera' | 'manual'>(initialCode ? 'manual' : 'camera');
   const [manualCode, setManualCode] = useState(initialCode);
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isOpeningLineCamera, setIsOpeningLineCamera] = useState(false);
+  const [useWebCamera, setUseWebCamera] = useState(false);
   const [lookupResult, setLookupResult] = useState<PrivilegeRedemptionRecord | null>(null);
   const [justConfirmed, setJustConfirmed] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const canUseLineScanner = Boolean(
+    liff &&
+      typeof liff.isInClient === 'function' &&
+      liff.isInClient() &&
+      typeof liff.scanCodeV2 === 'function'
+  );
 
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
   const busyRef = useRef(false);
@@ -50,6 +61,7 @@ export const PrivilegeScannerModal: React.FC<PrivilegeScannerModalProps> = ({
     setErrorMsg(null);
     setJustConfirmed(false);
     setLookupResult(null);
+    setUseWebCamera(false);
     if (initialCode) {
       setMode('manual');
       setManualCode(initialCode);
@@ -159,8 +171,32 @@ export const PrivilegeScannerModal: React.FC<PrivilegeScannerModalProps> = ({
     }
   };
 
+  const handleScanWithLine = async () => {
+    if (!liff || typeof liff.scanCodeV2 !== 'function') {
+      setErrorMsg('ไม่สามารถเปิดกล้อง LINE ได้ กรุณาใช้กล้องเว็บหรือกรอกรหัสแทน');
+      setUseWebCamera(true);
+      return;
+    }
+    setErrorMsg(null);
+    setIsOpeningLineCamera(true);
+    try {
+      const result = await liff.scanCodeV2();
+      if (result?.value) {
+        await lookupCode(result.value);
+      }
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (!msg.toLowerCase().includes('cancel')) {
+        setErrorMsg('เปิดกล้อง LINE ไม่สำเร็จ กรุณาลองใหม่หรือใช้กล้องเว็บ/กรอกรหัสแทน');
+        setUseWebCamera(true);
+      }
+    } finally {
+      setIsOpeningLineCamera(false);
+    }
+  };
+
   useEffect(() => {
-    if (!isOpen || mode !== 'camera' || lookupResult) return;
+    if (!isOpen || mode !== 'camera' || lookupResult || (canUseLineScanner && !useWebCamera)) return;
     let cancelled = false;
 
     const timeout = setTimeout(async () => {
@@ -202,7 +238,7 @@ export const PrivilegeScannerModal: React.FC<PrivilegeScannerModalProps> = ({
       stopCamera();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, mode, lookupResult]);
+  }, [isOpen, mode, lookupResult, canUseLineScanner, useWebCamera]);
 
   const handleConfirmUse = async () => {
     if (!lookupResult || lookupResult.status === 'USED') return;
@@ -329,13 +365,45 @@ export const PrivilegeScannerModal: React.FC<PrivilegeScannerModalProps> = ({
 
               {mode === 'camera' ? (
                 <div className="space-y-2.5">
-                  <div
-                    id="privilege-qr-reader"
-                    className="w-full rounded-2xl overflow-hidden bg-slate-50 border border-slate-200 min-h-[240px]"
-                  />
-                  <p className="text-[11px] text-slate-500 text-center">
-                    ส่องกล้องไปที่ QR Code ในหน้า Active Privilege ของสมาชิก
-                  </p>
+                  {canUseLineScanner && (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={handleScanWithLine}
+                        disabled={isOpeningLineCamera || isLookingUp}
+                        className="w-full py-3.5 px-4 rounded-2xl bg-[#06C755] hover:bg-[#05b34c] disabled:opacity-60 text-white font-extrabold text-sm shadow-[0_8px_20px_rgba(6,199,85,0.28)] flex items-center justify-center gap-2 transition active:scale-[0.98]"
+                      >
+                        <Camera className="w-4 h-4" />
+                        <span>
+                          {isOpeningLineCamera
+                            ? 'กำลังเปิดกล้อง LINE...'
+                            : 'เปิดกล้องสแกน QR ด้วย LINE'}
+                        </span>
+                      </button>
+                      {!useWebCamera && (
+                        <button
+                          type="button"
+                          onClick={() => setUseWebCamera(true)}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
+                        >
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>หรือใช้กล้องเว็บ / เลือกรูป QR</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {(!canUseLineScanner || useWebCamera) && (
+                    <>
+                      <div
+                        id="privilege-qr-reader"
+                        className="w-full rounded-2xl overflow-hidden bg-slate-50 border border-slate-200 min-h-[240px]"
+                      />
+                      <p className="text-[11px] text-slate-500 text-center">
+                        ส่องกล้องไปที่ QR Code ในหน้า Active Privilege ของสมาชิก
+                      </p>
+                    </>
+                  )}
                 </div>
               ) : (
                 <form
