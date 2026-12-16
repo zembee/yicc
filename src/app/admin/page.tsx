@@ -555,6 +555,7 @@ export default function AdminPage() {
       {/* QR Scanner Modal */}
       <QrScannerModal
         isOpen={isScannerOpen}
+        adminName={profile?.display_name || 'Admin'}
         onClose={() => setIsScannerOpen(false)}
         onSuccess={(res) => setLastCheckinResult(res)}
       />

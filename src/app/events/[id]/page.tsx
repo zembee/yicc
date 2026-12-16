@@ -30,6 +30,7 @@ import { CourseRegistrationView } from '@/components/events/CourseRegistrationVi
 import { CourseSessionSheet } from '@/components/events/CourseSessionSheet';
 import { EventRegistrationView } from '@/components/events/EventRegistrationView';
 import { GeneralEventDetailView } from '@/components/events/GeneralEventDetailView';
+import { QrScannerModal } from '@/components/admin/QrScannerModal';
 import {
   Calendar,
   MapPin,
@@ -71,7 +72,9 @@ export default function EventDetailPage() {
   );
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isCourseRegisterPageOpen, setIsCourseRegisterPageOpen] = useState(false);
+  const [isAdminScannerOpen, setIsAdminScannerOpen] = useState(false);
   const [previewTodayMode, setPreviewTodayMode] = useState(false);
+  const isAdmin = profile?.role === 'SUPER_ADMIN' || profile?.role === 'HOUSE_ADMIN';
 
   const [applicantName, setApplicantName] = useState('');
   const [applicantPhone, setApplicantPhone] = useState('');
@@ -308,6 +311,32 @@ export default function EventDetailPage() {
     registrationStatus === 'APPROVED' ||
     event.status !== 'UPCOMING';
 
+  const adminCheckinOverlay = isAdmin ? (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsAdminScannerOpen(true)}
+        className="fixed bottom-24 md:bottom-6 right-4 z-40 px-4 py-3 rounded-full bg-[#12192B] hover:bg-[#1E2538] text-white border border-[#DFC27D]/50 shadow-[0_12px_28px_rgba(9,13,24,0.38)] flex items-center gap-2 text-xs font-extrabold transition active:scale-95"
+      >
+        <QrCode className="w-4 h-4 text-[#ECD28E]" />
+        <span>เปิดกล้องเช็คอิน (Admin)</span>
+      </button>
+      <QrScannerModal
+        isOpen={isAdminScannerOpen}
+        event={event}
+        adminName={profile?.display_name || 'Admin'}
+        onClose={() => setIsAdminScannerOpen(false)}
+        onSuccess={(res) => {
+          showToast(
+            res?.alreadyCheckedIn
+              ? `${res.displayName || 'สมาชิก'} เช็คอินไปแล้ว`
+              : `เช็คอินสำเร็จ: ${res?.displayName || 'สมาชิก'}`
+          );
+        }}
+      />
+    </>
+  ) : null;
+
   // ================= VIEW B: DEDICATED REGISTRATION FORM (COURSES & EVENTS) =================
   if (isCourseRegisterPageOpen) {
     return (
@@ -472,6 +501,7 @@ export default function EventDetailPage() {
             </div>
           </div>
         )}
+        {adminCheckinOverlay}
       </>
     );
   }
@@ -495,6 +525,7 @@ export default function EventDetailPage() {
           }}
           onShare={handleShare}
         />
+        {adminCheckinOverlay}
       </>
     );
   }
@@ -1854,6 +1885,7 @@ export default function EventDetailPage() {
           </div>
         </div>
       )}
+      {adminCheckinOverlay}
     </div>
   );
 }
