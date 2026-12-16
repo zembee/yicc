@@ -258,7 +258,7 @@ export default function RegisterPage() {
       setStep('LINK_SUCCESS');
 
       setTimeout(() => {
-        router.replace('/about');
+        router.replace('/');
       }, 1500);
     } catch (err: any) {
       setErrorMsg('เกิดข้อผิดพลาดในการผูกบัญชี กรุณาลองใหม่อีกครั้ง');

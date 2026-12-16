@@ -616,7 +616,7 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 (await syncApplicationFromServer(targetLineId));
               if (restored) {
                 switchProfile(restored);
-                if (typeof window !== 'undefined' && window.location.pathname === '/register') {
+                if (typeof window !== 'undefined' && window.location.pathname !== '/') {
                   window.location.href = '/';
                 }
                 return;
