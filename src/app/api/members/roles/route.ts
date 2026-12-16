@@ -1,24 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { readCloudJsonStore, writeCloudJsonStore } from '@/lib/serverJsonStore';
+import {
+  ASSIGNABLE_ROLES,
+  AssignableRole,
+  MEMBER_LINKS_STORE_FILE,
+  MEMBER_ROLES_STORE_FILE,
+  MemberRoleRecord,
+  REAL_LINE_USER_ID_RE,
+  UUID_RE,
+  extractParticipantId,
+  findMemberRoleRecord,
+  isBuiltinSuperAdmin,
+  normalizeName,
+  normalizePhone,
+  resolveAuthoritativeRole,
+} from '@/lib/memberIdentity';
+import { StoredMemberLink } from '@/app/api/members/link/route';
 
 export const dynamic = 'force-dynamic';
 
-export type AssignableRole = 'MEMBER' | 'HOUSE_ADMIN' | 'SUPER_ADMIN';
-
-export interface MemberRoleRecord {
-  member_id?: string;
-  line_user_id?: string;
-  display_name?: string;
-  role: AssignableRole;
-  updated_at: string;
-  updated_by?: string;
-}
-
-const STORE_FILE = 'member-roles.json';
-const ASSIGNABLE_ROLES: AssignableRole[] = ['MEMBER', 'HOUSE_ADMIN', 'SUPER_ADMIN'];
-// Built-in super admins (cannot be demoted, always allowed to manage roles)
-const BUILTIN_SUPER_ADMIN_IDS = ['3296'];
+export type { AssignableRole, MemberRoleRecord };
 
 function getSupabaseServerClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,37 +32,68 @@ function getSupabaseServerClient() {
   return createClient(url, key);
 }
 
-function findRecord(
+function isActorSuperAdmin(
   records: MemberRoleRecord[],
-  memberId?: string | null,
-  lineUserId?: string | null
-): MemberRoleRecord | undefined {
-  return records.find(
-    (r) =>
-      (memberId && r.member_id && String(r.member_id) === String(memberId)) ||
-      (lineUserId && r.line_user_id && r.line_user_id === lineUserId)
-  );
-}
-
-function isSuperAdmin(
-  records: MemberRoleRecord[],
-  memberId?: string | null,
-  lineUserId?: string | null
+  actor: {
+    memberId?: string;
+    participantId?: string;
+    lineUserId?: string;
+    phoneNumber?: string;
+    displayName?: string;
+    email?: string;
+    role?: string;
+  }
 ): boolean {
-  if (memberId && BUILTIN_SUPER_ADMIN_IDS.includes(String(memberId))) return true;
-  return findRecord(records, memberId, lineUserId)?.role === 'SUPER_ADMIN';
+  if (isBuiltinSuperAdmin(actor)) return true;
+  const record = findMemberRoleRecord(records, actor);
+  if (record) return record.role === 'SUPER_ADMIN';
+  // Fallback: session marked SUPER_ADMIN (e.g. credential login) when no record exists yet
+  return actor.role === 'SUPER_ADMIN';
 }
 
 export async function GET(req: NextRequest) {
   try {
-    const records = await readCloudJsonStore<MemberRoleRecord[]>(STORE_FILE, []);
-    const memberId = req.nextUrl.searchParams.get('memberId')?.trim();
-    const lineUserId = req.nextUrl.searchParams.get('lineUserId')?.trim();
+    const records = await readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []);
+    const memberId = req.nextUrl.searchParams.get('memberId')?.trim() || undefined;
+    const participantId = req.nextUrl.searchParams.get('participantId')?.trim() || undefined;
+    const lineUserId = req.nextUrl.searchParams.get('lineUserId')?.trim() || undefined;
+    const phoneNumber = req.nextUrl.searchParams.get('phoneNumber')?.trim() || undefined;
+    const displayName = req.nextUrl.searchParams.get('displayName')?.trim() || undefined;
+    const email = req.nextUrl.searchParams.get('email')?.trim() || undefined;
 
-    if (memberId || lineUserId) {
-      const match = findRecord(records, memberId, lineUserId) || null;
-      const role: AssignableRole | null =
-        memberId && BUILTIN_SUPER_ADMIN_IDS.includes(memberId) ? 'SUPER_ADMIN' : match?.role || null;
+    if (memberId || participantId || lineUserId || phoneNumber || displayName || email) {
+      const identity = {
+        memberId,
+        participantId,
+        lineUserId,
+        phoneNumber,
+        displayName,
+        email,
+      };
+      const match = findMemberRoleRecord(records, identity) || null;
+      let role: AssignableRole | null = resolveAuthoritativeRole(records, identity, null);
+
+      // Fallback: if no cloud role override exists, check Supabase profiles.role for this LINE user
+      if (!role && lineUserId && REAL_LINE_USER_ID_RE.test(lineUserId)) {
+        const sb = getSupabaseServerClient();
+        if (sb) {
+          try {
+            const { data } = await sb
+              .from('profiles')
+              .select('role')
+              .eq('line_user_id', lineUserId)
+              .maybeSingle();
+            if (
+              data?.role === 'SUPER_ADMIN' ||
+              data?.role === 'HOUSE_ADMIN' ||
+              data?.role === 'MEMBER'
+            ) {
+              role = data.role;
+            }
+          } catch {}
+        }
+      }
+
       return NextResponse.json({ role, record: match });
     }
 
@@ -75,61 +108,136 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       memberId?: string;
+      participantId?: string;
       lineUserId?: string;
+      phoneNumber?: string;
+      email?: string;
       displayName?: string;
       role?: AssignableRole;
-      actor?: { memberId?: string; lineUserId?: string; role?: string; displayName?: string };
+      actor?: {
+        memberId?: string;
+        participantId?: string;
+        lineUserId?: string;
+        phoneNumber?: string;
+        displayName?: string;
+        email?: string;
+        role?: string;
+      };
     };
 
     const memberId = body.memberId ? String(body.memberId).trim() : undefined;
-    const lineUserId = body.lineUserId?.trim();
+    const rawLineUserId = body.lineUserId?.trim();
+    const realLineUserId =
+      rawLineUserId && REAL_LINE_USER_ID_RE.test(rawLineUserId) ? rawLineUserId : undefined;
+    const participantId = extractParticipantId({
+      memberId,
+      participantId: body.participantId,
+      lineUserId: rawLineUserId,
+      email: body.email,
+    });
+    const phoneNumber = body.phoneNumber?.trim() || undefined;
+    const displayName = body.displayName?.trim() || undefined;
     const role = body.role;
 
-    if ((!memberId && !lineUserId) || !role || !ASSIGNABLE_ROLES.includes(role)) {
+    if ((!memberId && !participantId && !rawLineUserId) || !role || !ASSIGNABLE_ROLES.includes(role)) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
     }
 
-    const records = await readCloudJsonStore<MemberRoleRecord[]>(STORE_FILE, []);
+    const [records, links] = await Promise.all([
+      readCloudJsonStore<MemberRoleRecord[]>(MEMBER_ROLES_STORE_FILE, []),
+      readCloudJsonStore<StoredMemberLink[]>(MEMBER_LINKS_STORE_FILE, []),
+    ]);
 
     // Only Super Admins may assign roles
     const actor = body.actor || {};
-    const actorAllowed =
-      isSuperAdmin(records, actor.memberId, actor.lineUserId) ||
-      // Fallback: session marked SUPER_ADMIN (e.g. credential login) when no record exists yet
-      (actor.role === 'SUPER_ADMIN' && !findRecord(records, actor.memberId, actor.lineUserId));
-    if (!actorAllowed) {
+    if (!isActorSuperAdmin(records, actor)) {
       return NextResponse.json({ error: 'เฉพาะ Super Admin เท่านั้นที่แต่งตั้งสิทธิ์ได้' }, { status: 403 });
     }
 
-    if (memberId && BUILTIN_SUPER_ADMIN_IDS.includes(memberId) && role !== 'SUPER_ADMIN') {
+    if (
+      isBuiltinSuperAdmin({ memberId, participantId, lineUserId: rawLineUserId, email: body.email }) &&
+      role !== 'SUPER_ADMIN'
+    ) {
       return NextResponse.json({ error: 'ไม่สามารถลดสิทธิ์ Super Admin หลักของระบบได้' }, { status: 400 });
     }
 
+    // Check if this member already has a linked real LINE userId in member-links.json
+    const normPhone = normalizePhone(phoneNumber);
+    const normName = normalizeName(displayName);
+    const matchedLink = links.find((l) => {
+      if (realLineUserId && l.line_user_id === realLineUserId) return true;
+      if (participantId && (l.participant_id === participantId || String(l.id) === participantId)) return true;
+      if (memberId && String(l.id) === memberId) return true;
+      if (normPhone.length >= 9 && normalizePhone(l.phone_number) === normPhone) return true;
+      if (normName && normalizeName(l.display_name) === normName) return true;
+      return false;
+    });
+
+    const effectiveLineUserId =
+      realLineUserId ||
+      (matchedLink?.line_user_id && REAL_LINE_USER_ID_RE.test(matchedLink.line_user_id)
+        ? matchedLink.line_user_id
+        : undefined);
+
     const now = new Date().toISOString();
-    const existing = findRecord(records, memberId, lineUserId);
+    const existing = findMemberRoleRecord(records, {
+      memberId,
+      participantId,
+      lineUserId: effectiveLineUserId || rawLineUserId,
+      phoneNumber,
+      displayName,
+      email: body.email,
+    });
+
     const record: MemberRoleRecord = {
       ...(existing || {}),
       member_id: memberId || existing?.member_id,
-      line_user_id: lineUserId || existing?.line_user_id,
-      display_name: body.displayName || existing?.display_name,
+      participant_id: participantId || existing?.participant_id,
+      line_user_id: effectiveLineUserId || existing?.line_user_id,
+      phone_number: phoneNumber || existing?.phone_number,
+      display_name: displayName || existing?.display_name,
       role,
       updated_at: now,
       updated_by: actor.displayName || actor.memberId || actor.lineUserId,
     };
 
     const next = existing ? records.map((r) => (r === existing ? record : r)) : [record, ...records];
-    await writeCloudJsonStore(STORE_FILE, next);
+    await writeCloudJsonStore(MEMBER_ROLES_STORE_FILE, next);
 
-    // Sync role to Supabase profiles if reachable
+    // Keep member-links.json in sync if this member is already linked
+    if (matchedLink && matchedLink.role !== role) {
+      const nextLinks = links.map((l) =>
+        l === matchedLink ? { ...l, role, updated_at: now } : l
+      );
+      await writeCloudJsonStore(MEMBER_LINKS_STORE_FILE, nextLinks);
+    }
+
+    // Sync role to Supabase profiles if reachable (match by real line_user_id, U_YFTI_<id>, or UUID id)
     let supabaseSaved = false;
     const sb = getSupabaseServerClient();
-    if (sb && lineUserId) {
+    if (sb) {
       try {
-        const { error } = await sb
-          .from('profiles')
-          .update({ role, updated_at: now })
-          .eq('line_user_id', lineUserId);
-        supabaseSaved = !error;
+        if (effectiveLineUserId) {
+          const { error } = await sb
+            .from('profiles')
+            .update({ role, updated_at: now })
+            .eq('line_user_id', effectiveLineUserId);
+          if (!error) supabaseSaved = true;
+        }
+        if (rawLineUserId && rawLineUserId !== effectiveLineUserId) {
+          const { error } = await sb
+            .from('profiles')
+            .update({ role, updated_at: now })
+            .eq('line_user_id', rawLineUserId);
+          if (!error) supabaseSaved = true;
+        }
+        if (memberId && UUID_RE.test(memberId)) {
+          const { error } = await sb
+            .from('profiles')
+            .update({ role, updated_at: now })
+            .eq('id', memberId);
+          if (!error) supabaseSaved = true;
+        }
       } catch {}
     }
 

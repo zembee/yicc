@@ -62,6 +62,38 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }).catch(() => {});
   }, []);
 
+  const syncLinkedProfileFromServer = useCallback(
+    async (lineUserId: string): Promise<UserProfile | null> => {
+      if (!lineUserId) return null;
+      try {
+        const res = await fetch(
+          `/api/members/link?lineUserId=${encodeURIComponent(lineUserId)}`,
+          { cache: 'no-store' }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { profile?: UserProfile | null };
+          if (data?.profile && data.profile.display_name) {
+            return data.profile;
+          }
+        }
+      } catch {}
+      return null;
+    },
+    []
+  );
+
+  const persistMemberLink = useCallback((candidate: UserProfile) => {
+    if (!candidate.line_user_id || !REAL_LINE_USER_ID_RE.test(candidate.line_user_id)) return;
+    if (candidate.role === 'PENDING' || candidate.approval_status === 'PENDING' || candidate.approval_status === 'REJECTED') {
+      return;
+    }
+    fetch('/api/members/link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(candidate),
+    }).catch(() => {});
+  }, []);
+
   const syncProfileFromSupabase = useCallback(
     async (lineUserId: string): Promise<UserProfile | null> => {
       try {
@@ -271,8 +303,18 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // If user already has a saved session (e.g. registered earlier without real LINE userId),
           // bind their real LINE userId and switch Rich Menu immediately.
           if (savedProfile) {
-            const dbProfile = await syncProfileFromSupabase(lProfile.userId);
-            const activeProfile = dbProfile || savedProfile;
+            const linkedProfile = await syncLinkedProfileFromServer(lProfile.userId);
+            const dbProfile = linkedProfile ? null : await syncProfileFromSupabase(lProfile.userId);
+            const serverProfile = linkedProfile || dbProfile;
+            const activeProfile = serverProfile
+              ? {
+                  ...savedProfile,
+                  ...serverProfile,
+                  // Preserve approved role from server link/role store
+                  role: serverProfile.role || savedProfile.role,
+                  house: savedProfile.house || serverProfile.house,
+                }
+              : savedProfile;
             const isApproved =
               activeProfile.role !== 'PENDING' &&
               activeProfile.approval_status !== 'PENDING' &&
@@ -290,6 +332,10 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             if (isApproved) {
               syncLineRichMenu(lProfile.userId, 'link');
+              // Ensure existing approved LINE sessions are persisted in the server link store
+              if (!linkedProfile) {
+                persistMemberLink(finalProfile);
+              }
             } else if (finalProfile.role === 'PENDING' || finalProfile.approval_status === 'PENDING') {
               const serverApp = await syncApplicationFromServer(finalProfile.line_user_id, finalProfile);
               if (!cancelled && serverApp && (serverApp.role !== finalProfile.role || serverApp.approval_status !== finalProfile.approval_status)) {
@@ -303,16 +349,36 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
             }
           } else {
-            // Otherwise check if this LINE user already exists in Supabase
-            const dbProfile = await syncProfileFromSupabase(lProfile.userId);
-            if (!cancelled && dbProfile) {
-              setProfile(dbProfile);
-              setIsRegistered(true);
+            const isOnRegister =
+              typeof window !== 'undefined' && window.location.pathname === '/register';
+            const manuallyLoggedOut =
+              typeof window !== 'undefined' &&
+              !isOnRegister &&
+              sessionStorage.getItem('yfti_logged_out') === '1';
+
+            if (!manuallyLoggedOut) {
               if (typeof window !== 'undefined') {
-                localStorage.setItem('yfti_auth_session', JSON.stringify(dbProfile));
+                sessionStorage.removeItem('yfti_logged_out');
               }
-              if (dbProfile.role !== 'PENDING' && dbProfile.approval_status !== 'PENDING') {
-                syncLineRichMenu(lProfile.userId, 'link');
+              // Check server link store first, then Supabase profiles, then applications
+              const restoredProfile =
+                (await syncLinkedProfileFromServer(lProfile.userId)) ||
+                (await syncProfileFromSupabase(lProfile.userId)) ||
+                (await syncApplicationFromServer(lProfile.userId));
+
+              if (!cancelled && restoredProfile) {
+                setProfile(restoredProfile);
+                setIsRegistered(true);
+                if (typeof window !== 'undefined') {
+                  localStorage.setItem('yfti_auth_session', JSON.stringify(restoredProfile));
+                }
+                if (
+                  restoredProfile.role !== 'PENDING' &&
+                  restoredProfile.approval_status !== 'PENDING' &&
+                  restoredProfile.approval_status !== 'REJECTED'
+                ) {
+                  syncLineRichMenu(lProfile.userId, 'link');
+                }
               }
             }
           }
@@ -331,7 +397,14 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       cancelled = true;
     };
-  }, [syncLineRichMenu, syncProfileFromSupabase, syncProfileFromLocalApplications, syncApplicationFromServer]);
+  }, [
+    syncLineRichMenu,
+    syncLinkedProfileFromServer,
+    persistMemberLink,
+    syncProfileFromSupabase,
+    syncProfileFromLocalApplications,
+    syncApplicationFromServer,
+  ]);
 
   const loginWithCredentials = (user: string, pass: string): boolean => {
     const trimmedUser = user.trim();
@@ -366,6 +439,7 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(resolvedUser);
     setIsRegistered(true);
     if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('yfti_logged_out');
       localStorage.setItem('yfti_auth_session', JSON.stringify(resolvedUser));
     }
     if (resolvedUser.role !== 'PENDING' && resolvedUser.approval_status !== 'PENDING') {
@@ -376,14 +450,20 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Apply role assigned by Super Admin (server role store) to the active session
   const activeProfileId = profile?.id;
   const activeLineUserId = profile?.line_user_id;
+  const activePhoneNumber = profile?.phone_number;
+  const activeDisplayName = profile?.display_name;
+  const activeEmail = profile?.email;
   const activeRole = profile?.role;
   useEffect(() => {
-    if (!activeProfileId && !activeLineUserId) return;
+    if (!activeProfileId && !activeLineUserId && !activePhoneNumber && !activeDisplayName) return;
     if (activeRole === 'PENDING') return;
     let cancelled = false;
     const params = new URLSearchParams();
     if (activeProfileId) params.set('memberId', String(activeProfileId));
     if (activeLineUserId) params.set('lineUserId', activeLineUserId);
+    if (activePhoneNumber) params.set('phoneNumber', activePhoneNumber);
+    if (activeDisplayName) params.set('displayName', activeDisplayName);
+    if (activeEmail) params.set('email', activeEmail);
     fetch(`/api/members/roles?${params.toString()}`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { role?: UserProfile['role'] | null } | null) => {
@@ -402,7 +482,7 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       cancelled = true;
     };
-  }, [activeProfileId, activeLineUserId, activeRole]);
+  }, [activeProfileId, activeLineUserId, activePhoneNumber, activeDisplayName, activeEmail, activeRole]);
 
   const updateRole = (newRole: UserProfile['role']) => {
     if (profile) {
@@ -467,6 +547,7 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
     setIsRegistered(false);
     if (typeof window !== 'undefined') {
+      sessionStorage.setItem('yfti_logged_out', '1');
       localStorage.removeItem('yfti_auth_session');
       if (activeLineUserId) {
         try {
@@ -486,14 +567,39 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithLine = () => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('yfti_logged_out');
+    }
     if (liffObject) {
-      // Already authenticated with LINE (e.g. inside the LINE app after resetting the app session):
-      // calling liff.login() again leads to a 400 from access.line.me, so go straight to registration.
+      // Already authenticated with LINE (e.g. inside the LINE app after logging out of the app session):
+      // restore the already-linked member profile first before sending them to /register.
       if (liffObject.isLoggedIn()) {
-        if (typeof window !== 'undefined') window.location.href = '/register';
+        (async () => {
+          setIsLoading(true);
+          try {
+            const targetLineId =
+              lineProfile?.userId || (await liffObject.getProfile().then((p) => p.userId).catch(() => ''));
+            if (targetLineId) {
+              const restored =
+                (await syncLinkedProfileFromServer(targetLineId)) ||
+                (await syncProfileFromSupabase(targetLineId)) ||
+                (await syncApplicationFromServer(targetLineId));
+              if (restored) {
+                switchProfile(restored);
+                if (typeof window !== 'undefined' && window.location.pathname === '/register') {
+                  window.location.href = '/';
+                }
+                return;
+              }
+            }
+            if (typeof window !== 'undefined') window.location.href = '/register';
+          } finally {
+            setIsLoading(false);
+          }
+        })();
         return;
       }
-      // Return to the registration page after LINE login; the URL must sit under the LIFF Endpoint URL.
+      // Return to the registration page after LINE login; if already linked, bootstrapAuth restores the session and redirects home.
       liffObject.login({
         redirectUri:
           typeof window !== 'undefined' ? `${window.location.origin}/register` : undefined,
@@ -506,6 +612,11 @@ export const LiffProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refetchProfile = async () => {
     const targetLineUserId = lineProfile?.userId || profile?.line_user_id;
     if (targetLineUserId) {
+      const linkedProfile = await syncLinkedProfileFromServer(targetLineUserId);
+      if (linkedProfile) {
+        switchProfile(linkedProfile);
+        return;
+      }
       const dbProfile = await syncProfileFromSupabase(targetLineUserId);
       if (dbProfile) {
         switchProfile(dbProfile);

@@ -20,16 +20,17 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+import {
+  BUILTIN_SUPER_ADMIN_IDS,
+  MemberRoleRecord,
+  extractParticipantId,
+  findMemberRoleRecord,
+  isBuiltinSuperAdmin,
+  normalizePhone,
+} from '@/lib/memberIdentity';
+
 type FilterMode = 'PENDING' | 'APPROVED' | 'ADMINS' | 'ALL';
 type AssignableRole = 'MEMBER' | 'HOUSE_ADMIN' | 'SUPER_ADMIN';
-
-interface MemberRoleRecord {
-  member_id?: string;
-  line_user_id?: string;
-  role: AssignableRole;
-}
-
-const BUILTIN_SUPER_ADMIN_IDS = ['3296'];
 
 const ROLE_LABELS: Record<AssignableRole, string> = {
   MEMBER: 'สมาชิก',
@@ -43,12 +44,17 @@ const ROLE_BADGE_CLASS: Record<AssignableRole, string> = {
   SUPER_ADMIN: 'bg-[#FBF6EC] text-[#8A6516] border-[#EFE2C2]',
 };
 
-function findRoleRecord(records: MemberRoleRecord[], app: { id?: string; line_user_id?: string }) {
-  return records.find(
-    (r) =>
-      (app.id && r.member_id && String(r.member_id) === String(app.id)) ||
-      (app.line_user_id && r.line_user_id && r.line_user_id === app.line_user_id)
-  );
+function findRoleRecord(
+  records: MemberRoleRecord[],
+  app: { id?: string; line_user_id?: string; phone_number?: string; display_name?: string; email?: string }
+) {
+  return findMemberRoleRecord(records, {
+    memberId: app.id,
+    lineUserId: app.line_user_id,
+    phoneNumber: app.phone_number,
+    displayName: app.display_name,
+    email: app.email,
+  });
 }
 
 interface MemberApplication extends UserProfile {
@@ -147,13 +153,28 @@ export const MemberApprovalList: React.FC = () => {
       } catch {}
 
       // 4. Include YFTI 11 directory members (122 ท่าน) as approved members
-      const knownIds = new Set(
-        Array.from(mergedMap.values())
-          .map((a) => (a.id ? String(a.id) : ''))
-          .filter(Boolean)
-      );
+      const knownIds = new Set<string>();
+      const knownPhones = new Set<string>();
+      Array.from(mergedMap.values()).forEach((a) => {
+        if (a.id) knownIds.add(String(a.id));
+        const pId = extractParticipantId({
+          memberId: a.id,
+          lineUserId: a.line_user_id,
+          email: a.email,
+        });
+        if (pId) knownIds.add(pId);
+        const normPhone = normalizePhone(a.phone_number);
+        if (normPhone.length >= 9) knownPhones.add(normPhone);
+      });
       mockDirectory.forEach((member) => {
-        if (mergedMap.has(member.line_user_id) || knownIds.has(String(member.id))) return;
+        const normPhone = normalizePhone(member.phone_number);
+        if (
+          mergedMap.has(member.line_user_id) ||
+          knownIds.has(String(member.id)) ||
+          (normPhone.length >= 9 && knownPhones.has(normPhone))
+        ) {
+          return;
+        }
         mergedMap.set(member.line_user_id, {
           ...member,
           // Directory default: everyone is a member unless a Super Admin assigns a role
@@ -174,7 +195,15 @@ export const MemberApprovalList: React.FC = () => {
 
       const merged = Array.from(mergedMap.values()).map((app) => {
         if (app.role === 'PENDING' || app.approval_status === 'REJECTED') return app;
-        if (BUILTIN_SUPER_ADMIN_IDS.includes(String(app.id))) return { ...app, role: 'SUPER_ADMIN' as const };
+        if (
+          isBuiltinSuperAdmin({
+            memberId: app.id,
+            lineUserId: app.line_user_id,
+            email: app.email,
+          })
+        ) {
+          return { ...app, role: 'SUPER_ADMIN' as const };
+        }
         const record = findRoleRecord(roleRecords, app);
         return record ? { ...app, role: record.role } : app;
       });
@@ -292,20 +321,29 @@ export const MemberApprovalList: React.FC = () => {
     setRoleError(null);
     setProcessingId(app.line_user_id);
     try {
+      const participantId = extractParticipantId({
+        memberId: app.id,
+        lineUserId: app.line_user_id,
+        email: app.email,
+      });
       const res = await fetch('/api/members/roles', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           memberId: app.id,
-          // Only send real (non-placeholder) LINE ids so Supabase sync targets the right row
-          lineUserId: app.line_user_id?.startsWith('U_YFTI_') ? undefined : app.line_user_id,
+          participantId,
+          lineUserId: app.line_user_id,
+          phoneNumber: app.phone_number,
+          email: app.email,
           displayName: app.display_name,
           role: nextRole,
           actor: {
             memberId: profile?.id,
             lineUserId: profile?.line_user_id,
-            role: profile?.role,
+            phoneNumber: profile?.phone_number,
             displayName: profile?.display_name,
+            email: profile?.email,
+            role: profile?.role,
           },
         }),
       });
@@ -585,7 +623,14 @@ export const MemberApprovalList: React.FC = () => {
                         <span>แต่งตั้งสิทธิ์</span>
                         <select
                           value={(app.role as AssignableRole) in ROLE_LABELS ? app.role : 'MEMBER'}
-                          disabled={isBusy || BUILTIN_SUPER_ADMIN_IDS.includes(String(app.id))}
+                          disabled={
+                            isBusy ||
+                            isBuiltinSuperAdmin({
+                              memberId: app.id,
+                              lineUserId: app.line_user_id,
+                              email: app.email,
+                            })
+                          }
                           onChange={(e) => handleRoleChange(app, e.target.value as AssignableRole)}
                           className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-[#1E2538] disabled:opacity-60 focus:outline-none focus:border-[#C59B38]"
                         >

@@ -228,31 +228,33 @@ export default function RegisterPage() {
         attendance_rate: 95,
       };
 
-      // Upsert to Supabase
+      // Persist LINE <-> Member link on server (Cloud JSON Store + Supabase) and resolve authoritative role
+      let finalProfile: UserProfile = linkedProfile;
       try {
-        await supabase.from('profiles').upsert({
-          id: linkedProfile.id,
-          line_user_id: linkedProfile.line_user_id,
-          display_name: linkedProfile.display_name,
-          picture_url: linkedProfile.picture_url,
-          phone_number: linkedProfile.phone_number,
-          company_name: linkedProfile.company_name,
-          position: linkedProfile.position,
-          industry: linkedProfile.industry,
-          house_id: linkedProfile.house_id,
-          cohort_batch: 'YFTI 11',
-          role: linkedProfile.role,
-          points_balance: linkedProfile.points_balance,
-          xp_balance: linkedProfile.xp_balance,
-          attendance_rate: linkedProfile.attendance_rate,
-          updated_at: new Date().toISOString()
+        const res = await fetch('/api/members/link', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...linkedProfile,
+            participant_id: String(matchedParticipant.id),
+          }),
         });
-      } catch (dbErr) {
-        console.warn('Supabase sync notice:', dbErr);
+        if (res.ok) {
+          const json = (await res.json()) as { profile?: UserProfile };
+          if (json?.profile) {
+            finalProfile = {
+              ...linkedProfile,
+              ...json.profile,
+              house: linkedProfile.house,
+            };
+          }
+        }
+      } catch (linkErr) {
+        console.warn('Member link API notice:', linkErr);
       }
 
       // Save Session & Update App Context
-      switchProfile(linkedProfile);
+      switchProfile(finalProfile);
       setStep('LINK_SUCCESS');
 
       setTimeout(() => {

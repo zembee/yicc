@@ -124,7 +124,7 @@ export const TopHeader: React.FC = () => {
                       {profile.display_name.split(' ')[0]}
                     </span>
                     <span className="text-[10px] text-[#FB7170] font-semibold">
-                      {profile.role === 'SUPER_ADMIN' ? 'Admin' : 'Member'}
+                      {profile.role === 'SUPER_ADMIN' || profile.role === 'HOUSE_ADMIN' ? 'Admin' : 'Member'}
                     </span>
                   </div>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-300 transition-transform group-hover:translate-y-0.5" />
