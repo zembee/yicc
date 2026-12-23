@@ -609,7 +609,7 @@ export default function EventDetailPage() {
           {/* Top Navigation */}
           <div className="flex items-center justify-between gap-2">
             <Link
-              href={isCourse ? '/events?category=course' : '/events'}
+              href={isCourse ? '/events/classes' : '/events'}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition bg-white/10 hover:bg-white/15 px-3.5 py-1.5 rounded-full backdrop-blur-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#ECD28E]" />

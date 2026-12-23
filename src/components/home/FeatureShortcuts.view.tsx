@@ -9,7 +9,7 @@ export function FeatureShortcutsView() {
     >
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <Link
-          href="/events?category=course"
+          href="/events/classes"
           className="bg-white rounded-[22px] p-3.5 sm:p-4 shadow-[0_8px_24px_rgba(13,19,33,0.05)] hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(13,19,33,0.09)] transition flex flex-col justify-between min-h-[142px] sm:min-h-[164px] overflow-hidden group"
         >
           <div>

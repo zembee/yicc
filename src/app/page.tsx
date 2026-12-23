@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useLiffAuth } from '@/contexts/LiffContext';
+import { useMemberPoints } from '@/hooks/useMemberPoints';
 import { mockHouses } from '@/lib/mockData';
 import { NotificationItem, PrivilegeCategory } from '@/types';
 import { useEvents, useHouses, usePrivileges } from '@/hooks/useServerData';
@@ -73,6 +74,7 @@ function formatShortLocation(loc?: string): string {
 
 export default function HomePage() {
   const { profile } = useLiffAuth();
+  const { total: computedPoints } = useMemberPoints(Boolean(profile));
   const [mounted, setMounted] = useState(false);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -229,7 +231,7 @@ export default function HomePage() {
   const xp = activeProfile?.xp_balance ?? 0;
   const tier =
     activeProfile?.tier || (xp >= 2000 ? 'Platinum' : xp >= 1000 ? 'Gold' : 'Silver');
-  const points = activeProfile?.points_balance ?? 0;
+  const points = activeProfile ? computedPoints : 0;
   const memberCode = formatMemberCode(activeProfile?.id);
 
   const handleUpcomingScroll = () => {

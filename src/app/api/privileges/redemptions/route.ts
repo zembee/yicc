@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loadStore, saveStore } from '@/lib/recordStore';
 import { isAdminRole, requireAdmin, requireMember } from '@/lib/serverSession';
+import { computePoints, privilegeCost } from '../../members/points/compute';
 
 export interface PrivilegeRedemptionRecord {
   id: string;
@@ -51,10 +52,49 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required code or privilege title' }, { status: 400 });
     }
 
+    const isAdmin = isAdminRole(auth.session.role);
+    const memberId = isAdmin ? body.memberId : auth.session.memberId;
+
     const redemptions = await loadRedemptions();
     const existing = redemptions.find((r) => normalizeCode(r.code) === code);
     if (existing) {
+      // Same code re-sent by its owner (retry) is fine; never hand out another member's record.
+      if (!isAdmin && existing.memberId && String(existing.memberId) !== String(memberId)) {
+        return NextResponse.json({ error: 'รหัสซ้ำกับรายการอื่น กรุณากดอีกครั้ง' }, { status: 409 });
+      }
       return NextResponse.json({ ok: true, redemption: existing });
+    }
+    const privilegeId = String(body.privilegeId || '');
+
+    // The cost comes from the server catalogue, never from the client.
+    const catalogCost = await privilegeCost(privilegeId);
+    if (catalogCost === null && !isAdmin) {
+      return NextResponse.json({ error: 'ไม่พบสิทธิพิเศษนี้ในระบบ' }, { status: 404 });
+    }
+    const cost = catalogCost ?? Math.max(0, Number(body.points) || 0);
+
+    if (memberId) {
+      // One claim per sponsor deal per member.
+      if (privilegeId.startsWith('sp-')) {
+        const claimed = redemptions.find(
+          (r) => r.privilegeId === privilegeId && r.memberId && String(r.memberId) === String(memberId)
+        );
+        if (claimed) return NextResponse.json({ ok: true, redemption: claimed, alreadyClaimed: true });
+      }
+      if (cost > 0) {
+        const balance = await computePoints({
+          memberId: String(memberId),
+          lineUserId: isAdmin ? undefined : auth.session.lineUserId,
+        });
+        if (balance.total < cost) {
+          return NextResponse.json(
+            { error: `คะแนนสะสมไม่เพียงพอ (มี ${balance.total} ต้องการ ${cost} Pts)`, points: balance },
+            { status: 409 }
+          );
+        }
+      }
+    } else if (cost > 0) {
+      return NextResponse.json({ error: 'ไม่พบข้อมูลสมาชิกสำหรับหักคะแนน' }, { status: 403 });
     }
 
     const record: PrivilegeRedemptionRecord = {
@@ -64,9 +104,9 @@ export async function POST(req: NextRequest) {
       title: body.title.trim(),
       merchant: body.merchant?.trim() || 'YFTI Partner',
       discountLabel: body.discountLabel?.trim() || undefined,
-      points: Number(body.points) || 0,
+      points: cost,
       // Members redeem for themselves; only admins may record on someone else's behalf.
-      memberId: isAdminRole(auth.session.role) ? body.memberId : auth.session.memberId,
+      memberId,
       memberName: body.memberName?.trim() || 'สมาชิก Young FTI 11',
       redeemedAt: body.redeemedAt || new Date().toLocaleString('th-TH'),
       status: 'ACTIVE',

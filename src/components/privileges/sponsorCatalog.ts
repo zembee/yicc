@@ -149,32 +149,63 @@ export function readClaimedSponsorIds(): string[] {
   }
 }
 
-export function claimSponsorDeal(deal: SponsorDeal): boolean {
-  if (typeof window === 'undefined') return false;
+export function findSponsorDeal(id: string): SponsorDeal | undefined {
+  return SPONSOR_DEALS.find((d) => d.id === id);
+}
+
+export function findSponsorBrand(id: string): SponsorBrand | undefined {
+  return SPONSOR_BRANDS.find((b) => b.id === id);
+}
+
+/** A redemption as kept in localStorage (mirror of the server record). */
+export interface LocalRedemption {
+  id: string;
+  privilegeId: string;
+  title: string;
+  merchant: string;
+  discountLabel?: string;
+  points: number;
+  code: string;
+  redeemedAt: string;
+}
+
+export function readLocalRedemption(privilegeId: string): LocalRedemption | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const existing = JSON.parse(localStorage.getItem(REDEMPTIONS_KEY) || '[]');
-    const list = Array.isArray(existing) ? existing : [];
-    if (list.some((r: { privilegeId?: string }) => r.privilegeId === deal.id)) {
-      return false;
-    }
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const record = {
-      id: `sp-${Date.now()}`,
-      privilegeId: deal.id,
-      title: `${deal.headline} ${deal.title}`,
-      merchant: deal.sponsor,
-      discountLabel: deal.headline,
-      points: 0,
-      code: `YFTI-SP-${randomSuffix}`,
-      redeemedAt: new Date().toLocaleDateString('th-TH', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }),
-    };
-    localStorage.setItem(REDEMPTIONS_KEY, JSON.stringify([record, ...list]));
-    return true;
+    const raw = JSON.parse(localStorage.getItem(REDEMPTIONS_KEY) || '[]');
+    if (!Array.isArray(raw)) return null;
+    return (raw as LocalRedemption[]).find((r) => r.privilegeId === privilegeId) || null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Keep a local copy so the history tab and "show code" work offline; replaces any same-code entry. */
+export function mirrorRedemption(record: LocalRedemption): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = JSON.parse(localStorage.getItem(REDEMPTIONS_KEY) || '[]');
+    const list = (Array.isArray(raw) ? raw : []).filter(
+      (r: LocalRedemption) => r.code !== record.code
+    );
+    localStorage.setItem(REDEMPTIONS_KEY, JSON.stringify([record, ...list]));
+  } catch {}
+}
+
+/** New (unsaved) claim record for a sponsor deal: free, code YFTI-SP-xxxx. */
+export function newSponsorClaim(deal: SponsorDeal): LocalRedemption {
+  return {
+    id: `sp-${Date.now()}`,
+    privilegeId: deal.id,
+    title: `${deal.headline} ${deal.title}`,
+    merchant: deal.sponsor,
+    discountLabel: deal.headline,
+    points: 0,
+    code: `YFTI-SP-${Math.random().toString(36).substring(2, 6).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`,
+    redeemedAt: new Date().toLocaleDateString('th-TH', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }),
+  };
 }

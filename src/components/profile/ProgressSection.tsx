@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useMemberPoints } from '@/hooks/useMemberPoints';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -73,6 +74,7 @@ export function ProgressSection({
   sessionCheckins = {},
   missionRecords = {},
 }: ProgressSectionProps) {
+  const { total: computedPoints } = useMemberPoints(Boolean(profile));
   const [activeDetailTab, setActiveDetailTab] = useState<'courses' | 'history'>('courses');
 
   const attendanceRate = Math.max(0, Math.min(100, profile.attendance_rate ?? 95));
@@ -153,7 +155,7 @@ export function ProgressSection({
           </p>
         </div>
         <span className="px-3.5 py-1.5 rounded-full badge-gold-metallic text-xs font-extrabold tabular-nums shrink-0">
-          {(profile.points_balance ?? 0).toLocaleString()} คะแนน
+          {computedPoints.toLocaleString()} คะแนน
         </span>
       </div>
 
@@ -171,7 +173,7 @@ export function ProgressSection({
               คะแนนสะสม
             </span>
             <p className="relative z-10 text-2xl font-extrabold text-[#1E2538] tabular-nums leading-tight">
-              {(profile.points_balance ?? 0).toLocaleString()}
+              {computedPoints.toLocaleString()}
             </p>
             <span className="relative z-10 text-[11px] text-slate-400 tabular-nums block">
               {(profile.xp_balance ?? 0).toLocaleString()} XP

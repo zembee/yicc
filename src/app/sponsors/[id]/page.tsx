@@ -8,7 +8,6 @@ import {
   SPONSOR_BRANDS,
   SPONSOR_DEALS,
   SponsorDeal,
-  claimSponsorDeal,
   readClaimedSponsorIds,
 } from '@/components/privileges/sponsorCatalog';
 
@@ -23,11 +22,6 @@ export default function SponsorDetailPage() {
   useEffect(() => {
     setClaimedIds(readClaimedSponsorIds());
   }, []);
-
-  const handleClaim = (deal: SponsorDeal) => {
-    claimSponsorDeal(deal);
-    setClaimedIds(readClaimedSponsorIds());
-  };
 
   if (!brand) {
     return (
@@ -122,9 +116,10 @@ export default function SponsorDetailPage() {
             {deals.map((d) => {
               const isClaimed = claimedIds.includes(d.id);
               return (
-                <article
+                <Link
                   key={d.id}
-                  className="relative overflow-hidden rounded-[26px] border border-[#2A3042] bg-[#161C2C] shadow-[0_12px_28px_rgba(13,19,33,0.16)]"
+                  href={`/privileges/${d.id}`}
+                  className="block relative overflow-hidden rounded-[26px] border border-[#2A3042] bg-[#161C2C] shadow-[0_12px_28px_rgba(13,19,33,0.16)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(13,19,33,0.22)]"
                 >
                   <img
                     src={d.image}
@@ -165,26 +160,19 @@ export default function SponsorDetailPage() {
                       </span>
 
                       {isClaimed ? (
-                        <Link
-                          href="/privileges?tab=history"
-                          className="px-4 py-2 rounded-2xl bg-[#0D1321]/80 border border-[#DFC27D]/50 text-[#F5E6BE] text-xs font-extrabold inline-flex items-center gap-1 shrink-0 transition hover:bg-[#0D1321]"
-                        >
+                        <span className="px-4 py-2 rounded-2xl bg-[#0D1321]/80 border border-[#DFC27D]/50 text-[#F5E6BE] text-xs font-extrabold inline-flex items-center gap-1 shrink-0">
                           <span>ดูคูปอง</span>
                           <ChevronRight className="w-4 h-4" />
-                        </Link>
+                        </span>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleClaim(d)}
-                          className="px-4 py-2 rounded-2xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold inline-flex items-center gap-1 shrink-0 transition"
-                        >
+                        <span className="px-4 py-2 rounded-2xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold inline-flex items-center gap-1 shrink-0">
                           <span>รับสิทธิ์</span>
                           <ChevronRight className="w-4 h-4" />
-                        </button>
+                        </span>
                       )}
                     </div>
                   </div>
-                </article>
+                </Link>
               );
             })}
           </div>

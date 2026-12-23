@@ -152,7 +152,7 @@ export const CourseSalesView: React.FC<CourseSalesViewProps> = ({
           {/* Top Navigation Bar */}
           <div className="flex items-center justify-between gap-2">
             <Link
-              href={isCourse ? '/events?category=course' : '/events'}
+              href={isCourse ? '/events/classes' : '/events'}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#090D18]/60 hover:bg-[#090D18]/80 border border-white/15 text-xs font-bold text-white backdrop-blur-md transition"
             >
               <ChevronLeft className="w-4 h-4 text-[#ECD28E]" />

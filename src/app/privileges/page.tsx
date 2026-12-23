@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLiffAuth } from '@/contexts/LiffContext';
+import { useMemberPoints } from '@/hooks/useMemberPoints';
 import { PrivilegeCategory, PrivilegeItem } from '@/types';
 import { ActivePrivilegeModal, ActivePrivilegeData } from '@/components/privileges/ActivePrivilegeModal';
 import { SPONSOR_BRANDS } from '@/components/privileges/sponsorCatalog';
@@ -54,6 +55,7 @@ interface RedemptionRecord {
 function PrivilegesContent() {
   const searchParams = useSearchParams();
   const { profile } = useLiffAuth();
+  const { total: computedPoints } = useMemberPoints(Boolean(profile));
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<PrivilegeCategory>('All');
@@ -125,7 +127,7 @@ function PrivilegesContent() {
   const isMember = mounted
     ? Boolean(activeProfile && activeProfile.role !== 'PENDING' && activeProfile.approval_status !== 'REJECTED')
     : true;
-  const userPoints = activeProfile?.points_balance ?? 0;
+  const userPoints = activeProfile ? computedPoints : 0;
 
   return (
     <div className="w-full bg-[#F6F4EF] pb-4">

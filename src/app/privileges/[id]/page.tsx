@@ -7,6 +7,16 @@ import { useLiffAuth } from '@/contexts/LiffContext';
 import { PrivilegeItem } from '@/types';
 import { ActivePrivilegeModal, ActivePrivilegeData } from '@/components/privileges/ActivePrivilegeModal';
 import {
+  findSponsorBrand,
+  findSponsorDeal,
+  mirrorRedemption,
+  newSponsorClaim,
+  readLocalRedemption,
+  LocalRedemption,
+  SponsorDeal,
+} from '@/components/privileges/sponsorCatalog';
+import { notifyPointsChanged, useMemberPoints } from '@/hooks/useMemberPoints';
+import {
   ArrowLeft,
   Coins,
   Clock,
@@ -15,16 +25,61 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
+// Sponsor deals (?id=sp-*) reuse this page: free, no points, claimed for a QR/Barcode code.
+type DetailItem = Omit<PrivilegeItem, 'category'> & {
+  category: string;
+  isSponsor?: boolean;
+  logo?: string;
+};
+
+function fromSponsor(sp: SponsorDeal): DetailItem {
+  const brand = findSponsorBrand(sp.brandId);
+  return {
+    id: sp.id,
+    isSponsor: true,
+    points_required: 0,
+    category: 'SPONSOR',
+    discount_label: sp.headline,
+    merchant: sp.sponsor,
+    logo: sp.logo,
+    title: `${sp.headline} ${sp.title}`,
+    image_url: sp.image,
+    expiry_date: '31 มี.ค. 2027',
+    description: `${sp.title} จาก ${sp.sponsor}${brand ? ` (${brand.category})` : ''} ${sp.desc}`,
+    conditions: [
+      sp.desc,
+      'แสดง QR Code จากแอป YFTI-CONNECT ก่อนชำระเงิน',
+      'จำกัด 1 สิทธิ์ต่อสมาชิก',
+      'ไม่สามารถใช้ร่วมกับโปรโมชั่นอื่นของทางร้านได้',
+    ],
+    how_to_use: [
+      'กดปุ่ม "รับสิทธิ์ฟรี" เพื่อรับรหัส QR / Barcode',
+      'แสดงรหัสแก่พนักงานก่อนชำระเงิน ณ หน้าร้านหรือศูนย์บริการ',
+    ],
+  };
+}
+
+function toModal(r: LocalRedemption, fallbackLabel?: string): ActivePrivilegeData {
+  return {
+    title: r.title,
+    merchant: r.merchant,
+    discountLabel: r.discountLabel || fallbackLabel || '',
+    code: r.code,
+    redeemedAt: r.redeemedAt,
+  };
+}
+
 export default function PrivilegeDetailPage() {
   const params = useParams();
   const id = String(params?.id || '');
-  const { profile, switchProfile } = useLiffAuth();
-  const [privilege, setPrivilege] = useState<PrivilegeItem | null>(null);
+  const { profile } = useLiffAuth();
+  const [privilege, setPrivilege] = useState<DetailItem | null>(null);
   const [isFetchingPrivilege, setIsFetchingPrivilege] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
   const [activePrivilege, setActivePrivilege] = useState<ActivePrivilegeData | null>(null);
   const [savedRedemption, setSavedRedemption] = useState<ActivePrivilegeData | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -46,7 +101,11 @@ export default function PrivilegeDetailPage() {
       }
     }
 
-    if (id) {
+    const sponsorDeal = findSponsorDeal(id);
+    if (sponsorDeal) {
+      setPrivilege(fromSponsor(sponsorDeal));
+      setIsFetchingPrivilege(false);
+    } else if (id) {
       loadPrivilege();
     } else {
       setIsFetchingPrivilege(false);
@@ -59,21 +118,8 @@ export default function PrivilegeDetailPage() {
 
   useEffect(() => {
     if (!privilege || typeof window === 'undefined') return;
-    try {
-      const existing = JSON.parse(localStorage.getItem('yfti_redemptions') || '[]');
-      const found = Array.isArray(existing)
-        ? existing.find((r: any) => r.privilegeId === privilege.id)
-        : null;
-      if (found) {
-        setSavedRedemption({
-          title: found.title,
-          merchant: found.merchant,
-          discountLabel: found.discountLabel || privilege.discount_label,
-          code: found.code,
-          redeemedAt: found.redeemedAt,
-        });
-      }
-    } catch {}
+    const found = readLocalRedemption(privilege.id);
+    if (found) setSavedRedemption(toModal(found, privilege.discount_label));
   }, [privilege]);
 
   const activeProfile = mounted ? profile : null;
@@ -85,12 +131,42 @@ export default function PrivilegeDetailPage() {
           activeProfile.approval_status !== 'REJECTED'
       )
     : false;
-  const userPoints = activeProfile?.points_balance ?? 0;
-  const canAfford = privilege ? userPoints >= privilege.points_required : false;
+  // Points come from the server (real check-ins, missions, redemptions), never from the profile.
+  const { total: userPoints, loading: pointsLoading } = useMemberPoints(isMember);
+  const isSponsor = Boolean(privilege?.isSponsor);
+  const canAfford = privilege ? isSponsor || userPoints >= privilege.points_required : false;
 
-  const handleRedeem = () => {
+  const saveOnServer = async (record: LocalRedemption): Promise<LocalRedemption | null> => {
+    try {
+      const res = await fetch('/api/privileges/redemptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...record, memberId: profile?.id, memberName: profile?.display_name }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.redemption) {
+        setErrorMsg(json?.error || 'บันทึกการแลกสิทธิ์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+        return null;
+      }
+      const saved = json.redemption as LocalRedemption;
+      return { ...record, ...saved, points: Number(saved.points) || 0 };
+    } catch {
+      setErrorMsg('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+      return null;
+    }
+  };
+
+  const finish = (saved: LocalRedemption) => {
+    mirrorRedemption(saved);
+    notifyPointsChanged();
+    const modalData = toModal(saved, privilege?.discount_label);
+    setSavedRedemption(modalData);
+    setActivePrivilege(modalData);
+  };
+
+  const handleRedeem = async () => {
     setErrorMsg(null);
-    if (!privilege) return;
+    if (!privilege || submitting) return;
     if (!isMember || !profile) {
       setErrorMsg('กรุณาสมัครสมาชิกและเข้าสู่ระบบก่อนกดแลกสิทธิพิเศษ');
       return;
@@ -100,54 +176,24 @@ export default function PrivilegeDetailPage() {
       return;
     }
 
-    const generatedCode = `YEC-${Math.random().toString(36).substring(2, 9).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const nowText = new Date().toLocaleString('th-TH');
-    const updatedUser = {
-      ...profile,
-      points_balance: userPoints - privilege.points_required,
-    };
-    switchProfile(updatedUser);
-
-    const record = {
-      id: `red-${Date.now()}`,
-      privilegeId: privilege.id,
-      title: privilege.title,
-      merchant: privilege.merchant,
-      discountLabel: privilege.discount_label,
-      points: privilege.points_required,
-      code: generatedCode,
-      redeemedAt: nowText,
-    };
-
-    if (typeof window !== 'undefined') {
-      try {
-        const parsed = JSON.parse(localStorage.getItem('yfti_redemptions') || '[]');
-        const list = Array.isArray(parsed) ? parsed : [];
-        list.unshift(record);
-        localStorage.setItem('yfti_redemptions', JSON.stringify(list));
-      } catch {}
-    }
-
-    // Sync redemption to server so Admin can scan & verify from any device
-    fetch('/api/privileges/redemptions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...record,
-        memberId: profile.id,
-        memberName: profile.display_name,
-      }),
-    }).catch(() => {});
-
-    const modalData: ActivePrivilegeData = {
-      title: privilege.title,
-      merchant: privilege.merchant,
-      discountLabel: privilege.discount_label,
-      code: generatedCode,
-      redeemedAt: nowText,
-    };
-    setSavedRedemption(modalData);
-    setActivePrivilege(modalData);
+    setSubmitting(true);
+    const deal = isSponsor ? findSponsorDeal(privilege.id) : undefined;
+    const record: LocalRedemption = deal
+      ? newSponsorClaim(deal)
+      : {
+          id: `red-${Date.now()}`,
+          privilegeId: privilege.id,
+          title: privilege.title,
+          merchant: privilege.merchant,
+          discountLabel: privilege.discount_label,
+          points: privilege.points_required,
+          code: `YEC-${Math.random().toString(36).substring(2, 9).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+          redeemedAt: new Date().toLocaleString('th-TH'),
+        };
+    // The server checks the real balance and records the spend; points are not deducted here.
+    const saved = await saveOnServer(record);
+    setSubmitting(false);
+    if (saved) finish(saved);
   };
 
   if (!privilege && isFetchingPrivilege) {
@@ -234,7 +280,7 @@ export default function PrivilegeDetailPage() {
 
           <div className="px-3.5 py-1.5 rounded-full badge-gold-metallic text-xs font-bold flex items-center gap-1.5 tabular-nums">
             <Coins className="w-3.5 h-3.5" />
-            <span>{userPoints.toLocaleString()} Pts</span>
+            <span>{pointsLoading ? '…' : userPoints.toLocaleString()} Pts</span>
           </div>
         </div>
 
@@ -248,9 +294,18 @@ export default function PrivilegeDetailPage() {
               {privilege.discount_label}
             </span>
           </div>
-          <p className="text-xs font-semibold text-slate-200 uppercase tracking-wide drop-shadow-sm">
-            {privilege.merchant}
-          </p>
+          {privilege.isSponsor && privilege.logo ? (
+            <span className="inline-flex items-center gap-2 text-[11px] text-slate-200/90">
+              โดย
+              <span className="px-2.5 py-1 rounded-lg bg-white inline-flex items-center">
+                <img src={privilege.logo} alt={privilege.merchant} className="h-4 w-auto object-contain" />
+              </span>
+            </span>
+          ) : (
+            <p className="text-xs font-semibold text-slate-200 uppercase tracking-wide drop-shadow-sm">
+              {privilege.merchant}
+            </p>
+          )}
           <h1 className="text-lg sm:text-2xl font-extrabold text-white leading-snug drop-shadow-sm line-clamp-2">
             {privilege.title}
           </h1>
@@ -265,13 +320,13 @@ export default function PrivilegeDetailPage() {
             <div className="p-3.5 rounded-2xl bg-white shadow-[0_6px_20px_rgba(13,19,33,0.05)]">
               <span className="text-[10px] font-semibold text-[#9A742B] block">ใช้คะแนนแลก</span>
               <span className="text-sm sm:text-base font-extrabold text-[#161C2C] tabular-nums mt-0.5 block">
-                {privilege.points_required} Pts
+                {isSponsor ? 'ฟรี' : `${privilege.points_required.toLocaleString()} Pts`}
               </span>
             </div>
             <div className="p-3.5 rounded-2xl bg-white shadow-[0_6px_20px_rgba(13,19,33,0.05)]">
               <span className="text-[10px] font-semibold text-slate-500 block">คะแนนของคุณ</span>
               <span className="text-sm sm:text-base font-extrabold text-[#161C2C] tabular-nums mt-0.5 block">
-                {userPoints.toLocaleString()} Pts
+                {pointsLoading ? '…' : userPoints.toLocaleString()} Pts
               </span>
             </div>
             <div className="p-3.5 rounded-2xl bg-white shadow-[0_6px_20px_rgba(13,19,33,0.05)]">
@@ -384,20 +439,38 @@ export default function PrivilegeDetailPage() {
                       <span>ดูรหัสที่แลกไว้แล้ว (QR / Barcode)</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={handleRedeem}
-                    disabled={!canAfford}
-                    className={`w-full py-3.5 rounded-full text-sm font-bold transition ${
-                      canAfford
-                        ? 'luxury-gold-btn'
-                        : 'bg-[#E6E0D4] text-slate-500 cursor-not-allowed'
-                    }`}
-                  >
-                    {canAfford
-                      ? `แลก ${privilege.points_required} Points ทันที`
-                      : `คะแนนสะสมไม่พอ (ขาดอีก ${privilege.points_required - userPoints} Pts)`}
-                  </button>
+                  {isSponsor ? (
+                    !savedRedemption && (
+                      <button
+                        type="button"
+                        onClick={handleRedeem}
+                        disabled={submitting}
+                        className="w-full py-3.5 rounded-full text-sm font-bold transition luxury-gold-btn disabled:opacity-60"
+                      >
+                        {submitting ? 'กำลังรับสิทธิ์…' : 'รับสิทธิ์ฟรี'}{' '}
+                        <span className="text-[11px] font-bold opacity-75">(ไม่ใช้คะแนน)</span>
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleRedeem}
+                      disabled={!canAfford || submitting || pointsLoading}
+                      className={`w-full py-3.5 rounded-full text-sm font-bold transition ${
+                        canAfford
+                          ? 'luxury-gold-btn disabled:opacity-60'
+                          : 'bg-[#E6E0D4] text-slate-500 cursor-not-allowed'
+                      }`}
+                    >
+                      {pointsLoading
+                        ? 'กำลังโหลดคะแนน…'
+                        : submitting
+                          ? 'กำลังแลกสิทธิ์…'
+                          : canAfford
+                            ? `แลก ${privilege.points_required.toLocaleString()} Points ทันที`
+                            : `คะแนนสะสมไม่พอ (ขาดอีก ${(privilege.points_required - userPoints).toLocaleString()} Pts)`}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

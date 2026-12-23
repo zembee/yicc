@@ -6,7 +6,6 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import {
   SPONSOR_DEALS,
   SponsorDeal,
-  claimSponsorDeal,
   readClaimedSponsorIds,
 } from '@/components/privileges/sponsorCatalog';
 
@@ -25,11 +24,6 @@ export function SponsorDealsView({
     setClaimedIds(readClaimedSponsorIds());
   }, []);
 
-  const handleClaim = (deal: SponsorDeal) => {
-    claimSponsorDeal(deal);
-    setClaimedIds(readClaimedSponsorIds());
-  };
-
   return (
     <section
       data-ui-id="home-sponsor-deals"
@@ -43,9 +37,10 @@ export function SponsorDealsView({
         {deals.map((sp) => {
           const isClaimed = claimedIds.includes(sp.id);
           return (
-            <article
+            <Link
               key={sp.id}
-              className="relative overflow-hidden rounded-[26px] border border-[#2A3042] bg-[#161C2C] shadow-[0_12px_28px_rgba(13,19,33,0.16)]"
+              href={`/privileges/${sp.id}`}
+              className="block relative overflow-hidden rounded-[26px] border border-[#2A3042] bg-[#161C2C] shadow-[0_12px_28px_rgba(13,19,33,0.16)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(13,19,33,0.22)]"
             >
               <img
                 src={sp.image}
@@ -75,10 +70,7 @@ export function SponsorDealsView({
                 </div>
 
                 <div className="flex items-center justify-between gap-3 pt-1">
-                  <Link
-                    href={`/sponsors/${sp.brandId}`}
-                    className="inline-flex items-center gap-2 text-xs text-slate-300 hover:text-white transition"
-                  >
+                  <span className="inline-flex items-center gap-2 text-xs text-slate-300">
                     <span>โดย</span>
                     <span className="px-3 py-1.5 rounded-lg bg-white inline-flex items-center">
                       <img
@@ -87,29 +79,22 @@ export function SponsorDealsView({
                         className="h-5 w-auto object-contain"
                       />
                     </span>
-                  </Link>
+                  </span>
 
                   {isClaimed ? (
-                    <Link
-                      href="/privileges?tab=history"
-                      className="px-4 py-2 rounded-2xl bg-[#0D1321]/80 border border-[#DFC27D]/50 text-[#F5E6BE] text-xs font-extrabold inline-flex items-center gap-1 shrink-0 transition hover:bg-[#0D1321]"
-                    >
+                    <span className="px-4 py-2 rounded-2xl bg-[#0D1321]/80 border border-[#DFC27D]/50 text-[#F5E6BE] text-xs font-extrabold inline-flex items-center gap-1 shrink-0">
                       <span>ดูคูปอง</span>
                       <ChevronRight className="w-4 h-4" />
-                    </Link>
+                    </span>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleClaim(sp)}
-                      className="px-4 py-2 rounded-2xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold inline-flex items-center gap-1 shrink-0 transition"
-                    >
+                    <span className="px-4 py-2 rounded-2xl luxury-gold-btn !text-[#12192B] text-xs font-extrabold inline-flex items-center gap-1 shrink-0">
                       <span>รับสิทธิ์</span>
                       <ChevronRight className="w-4 h-4" />
-                    </button>
+                    </span>
                   )}
                 </div>
               </div>
-            </article>
+            </Link>
           );
         })}
       </div>

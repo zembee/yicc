@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLiffAuth } from '@/contexts/LiffContext';
+import { useMemberPoints } from '@/hooks/useMemberPoints';
 import { useEvents, useNews, useGallery, useHouses } from '@/hooks/useServerData';
 import { Mission, EventItem, NewsItem } from '@/types';
 import { 
@@ -62,6 +63,7 @@ const HERO_SLIDES = [
 
 export default function AcademyPage() {
   const { profile, isLoading } = useLiffAuth();
+  const { total: memberPoints, loading: pointsLoading } = useMemberPoints(Boolean(profile));
   const [currentSlide, setCurrentSlide] = useState(0);
   const { events } = useEvents();
   const { news } = useNews();
@@ -242,7 +244,7 @@ export default function AcademyPage() {
                 Points สะสม
               </span>
               <p className="text-xl sm:text-2xl font-black text-white font-mono">
-                {profile?.points_balance ?? 450}
+                {pointsLoading ? '…' : memberPoints.toLocaleString()}
               </p>
               <p className="text-[10px] text-slate-400">ใช้แลกของรางวัล</p>
             </div>

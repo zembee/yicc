@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLiffAuth } from '@/contexts/LiffContext';
+import { useMemberPoints } from '@/hooks/useMemberPoints';
 import { yftiParticipants } from '@/lib/mockData';
 import { useEvents, useHouses, useActiveMissions } from '@/hooks/useServerData';
 import { WebLoginModal } from '@/components/layout/WebLoginModal';
@@ -49,6 +50,7 @@ const isArrayOfObjects = (v: unknown): v is Record<string, unknown>[] =>
 
 export default function ProfilePage() {
   const { profile, lineProfile, updateProfilePicture, logout } = useLiffAuth();
+  const { total: computedPoints } = useMemberPoints(Boolean(profile));
   const [mounted, setMounted] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
@@ -314,7 +316,7 @@ export default function ProfilePage() {
                 Points
               </span>
               <p className="text-base sm:text-lg font-extrabold text-[#ECD28E] tabular-nums mt-0.5">
-                {(profile.points_balance ?? 0).toLocaleString()}
+                {computedPoints.toLocaleString()}
               </p>
             </div>
             <div className="rounded-2xl bg-white/[0.06] px-3.5 py-2.5 backdrop-blur-sm">

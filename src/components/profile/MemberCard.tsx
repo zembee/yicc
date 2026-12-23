@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useMemberPoints } from '@/hooks/useMemberPoints';
 import Image from 'next/image';
 import { QRCodeSVG } from 'qrcode.react';
 import { Briefcase, Crown, Mail, Phone, QrCode, RotateCw } from 'lucide-react';
@@ -52,6 +53,7 @@ export function MemberCard({
   onToggleFlip,
   showFlipButton = true,
 }: MemberCardProps) {
+  const { total: computedPoints } = useMemberPoints(Boolean(profile));
   // Rolling timestamp refreshed every 30s while QR side is visible (60s validity window in QrScannerModal)
   const [qrTimestamp, setQrTimestamp] = useState<number>(() => Date.now());
 
@@ -311,7 +313,7 @@ export function MemberCard({
             <div className="border-t border-white/[0.08] pt-2 flex items-center justify-between text-[10px]">
               <div className="flex items-center gap-2 font-semibold tabular-nums">
                 <span className="text-[#ECD28E]">
-                  {(profile.points_balance ?? 0).toLocaleString()} Pts
+                  {computedPoints.toLocaleString()} Pts
                 </span>
                 <span className="text-white/25">•</span>
                 <span className="text-slate-300">
